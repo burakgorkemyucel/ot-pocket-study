@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OT Pocket Study</title>
+<meta name="claude:search" content="A 10-minutes-a-day study app for OT/ICS industrial cybersecurity, in English and Turkish. Each micro-lesson has an explanation, a try-it exercise, an explain-in-your-own-words step, a mini quiz and tips on using AI well; plus subnet drills, spaced-repetition review cards and a 12-month roadmap. Styled like an industrial HMI panel with a water-tank gauge for the weekly goal. Similar to Duolingo or Anki for network and OT security.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sakin, mühendis gibi; yorgun bir akşam için az kelime, net adım.
+   IDEA: ISA-101 tarzı endüstriyel HMI ekranı — gri panel, renk yalnızca durum içindir.
+   PICTURE: haftalık 5 saat hedefini dolduran su tankı (PDF'teki su tankı senaryosu), seviye = çalışılan dakika.
+   COLOUR and TYPE: HMI grisi zemin, koyu antrasit yazı, proses mavisi su, amber "bekliyor", yeşil "tamam"; IBM Plex Sans + Plex Mono yalnızca IP/sayılar.
+   LAYOUT: telefonda tek sütun ve altta sekme çubuğu; geniş ekranda tank solda, bugünün dersi sağda. */
+:root{color-scheme:light dark;
+--bg:light-dark(#dfe2e1,#14171a);--panel:light-dark(#f4f5f4,#1d2125);--panel2:light-dark(#e9ebea,#252a2f);
+--ink:light-dark(#1c2328,#e3e7ea);--mute:light-dark(#5b666d,#97a2a9);--line:light-dark(#c3c8c9,#353c42);
+--water:light-dark(#1f6fb8,#3d8fd6);--ok:light-dark(#237a4b,#4cb47c);--warn:light-dark(#a86a00,#e0a531);--alarm:light-dark(#b3261e,#ef6b62);
+--chip:light-dark(#d4d8d8,#2e343a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{display:flex;align-items:center;gap:12px;padding:14px max(4vw,16px);border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:19px;margin:0;font-weight:700}
+header .sync{margin-left:auto;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mute);display:inline-block;flex:none}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.al{background:var(--alarm)}
+main{max-width:1180px;margin:0 auto;padding:18px max(4vw,16px)}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--panel);border-top:1px solid var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:600;gap:3px}
+nav.tabs a svg{width:22px;height:22px}
+nav.tabs a[aria-current=page]{color:var(--water);box-shadow:inset 0 3px 0 var(--water)}
+h2{font-size:32px;line-height:1.08;margin:4px 0 14px;text-wrap:balance}
+h3{font-size:20px;margin:0 0 8px;line-height:1.25}
+p{margin:0 0 10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.grid{display:grid;gap:16px}
+.today{grid-template-columns:minmax(0,300px) minmax(0,1fr)}
+.lbl{font-size:13px;color:var(--mute);font-weight:600}
+.big{font-size:44px;font-weight:700;line-height:1}
+.tankwrap{display:flex;gap:16px;align-items:flex-end}
+.tank{width:120px;height:210px;flex:none}
+.stats{display:grid;gap:12px}
+button,.btn{font:inherit;font-size:16px;font-weight:600;min-height:44px;padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
+button.pri{background:var(--water);border-color:var(--water);color:#fff}
+button.okb{background:var(--ok);border-color:var(--ok);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--chip);color:var(--ink)}
+.chip.s{background:color-mix(in srgb,var(--water) 18%,transparent);color:var(--water)}
+.chip.ai{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.chip.u{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+details.step{border-top:1px solid var(--line);padding:4px 0}
+details.step>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;min-height:48px;font-weight:600}
+details.step>summary::-webkit-details-marker{display:none}
+details.step>summary .n{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;flex:none}
+details.step[open]>summary .n{border-color:var(--water);color:var(--water)}
+.body{padding:2px 0 14px 38px}
+@media(max-width:600px){.body{padding-left:0}}
+ul.pts{margin:0 0 10px;padding-left:20px}ul.pts li{margin-bottom:6px}
+.why{border-left:4px solid var(--water);padding:8px 12px;background:var(--panel2);border-radius:0 8px 8px 0;margin-bottom:12px}
+textarea,input[type=text],input[type=number]{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+.q{margin:12px 0}.q .opts{display:grid;gap:8px;margin-top:6px}
+.q .opts button{text-align:left;font-weight:500}
+.q .opts button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
+.q .opts button.wrong{border-color:var(--alarm);background:color-mix(in srgb,var(--alarm) 12%,transparent)}
+.fb{font-size:15px;color:var(--mute);margin-top:6px}
+.aibox{white-space:pre-wrap;background:var(--panel2);border-radius:8px;padding:12px;margin-top:10px;font-size:15px}
+pre.prompt{white-space:pre-wrap;background:var(--panel2);border-radius:8px;padding:12px;font:14px/1.5 "IBM Plex Mono",monospace;margin:8px 0}
+.list{display:grid;gap:8px}
+.li{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;min-height:52px}
+.li .t{flex:1}
+.li small{color:var(--mute)}
+.month{margin-bottom:14px}
+.month h3{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.task{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)}
+.task input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:var(--ok)}
+.task label{flex:1}
+.out{font-size:14px;color:var(--mute);margin-top:6px}
+.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:860px){.today,.cols3{grid-template-columns:minmax(0,1fr)}.today>.panel:last-child{order:-1}}
+.card{min-height:190px;display:grid;place-items:center;text-align:center;font-size:20px;font-weight:600;padding:24px;border:2px solid var(--line);border-radius:12px;background:var(--panel)}
+.card .ans{font-weight:400;font-size:17px;color:var(--mute);margin-top:10px}
+.drill .ip{font-size:clamp(26px,6vw,40px);font-weight:500}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:14px 0}
+.fgrid input.good{border-color:var(--ok)}.fgrid input.bad{border-color:var(--alarm)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px}
+.week div{height:36px;border-radius:6px;background:var(--chip);display:grid;place-items:center;font-size:12px;color:var(--mute);font-weight:600}
+.week div.on{background:var(--ok);color:#fff}.week div.td{outline:2px solid var(--water)}
+.chat .m{padding:10px 12px;border-radius:8px;margin:8px 0;white-space:pre-wrap;font-size:15px}
+.chat .m.u{background:color-mix(in srgb,var(--water) 14%,transparent)}
+.chat .m.a{background:var(--panel2)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}#wl{transition:none!important}}
+.hide{display:none!important}
+#langBtn{min-height:36px;padding:4px 12px;font-size:14px}
+.cpbox{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:16px;z-index:10}.cpbox .panel{width:min(560px,100%);display:grid;gap:10px}.cpbox textarea{min-height:200px;font-size:14px}
+a{color:var(--water)}
+</style>
+</head>
+<body>
+<header>
+  <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="3" y="3" width="20" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="7" y="12" width="12" height="7" fill="#1f6fb8"/></svg>
+  <h1 id="appName">OT Pocket Study</h1>
+  <span class="sync"><span class="dot" id="syncDot"></span><span id="syncTxt"></span></span>
+  <button id="langBtn" type="button">TR</button>
+</header>
+<main>
+  <section id="v-today" class="hide"></section>
+  <section id="v-plan" class="hide"></section>
+  <section id="v-subnet" class="hide"></section>
+  <section id="v-review" class="hide"></section>
+  <section id="v-ai" class="hide"></section>
+  <section id="v-lesson" class="hide"></section>
+</main>
+<nav class="tabs" aria-label="Sections">
+  <a href="#today" data-v="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span></span></a>
+  <a href="#plan" data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span></span></a>
+  <a href="#subnet" data-v="subnet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h10"/></svg><span></span></a>
+  <a href="#review" data-v="review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="6" width="14" height="12" rx="2"/><path d="M8 3h12v12"/></svg><span></span></a>
+  <a href="#ai" data-v="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"/></svg><span></span></a>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const LESSONS_TR=[
+{id:"ip",ay:1,t:"IP adresi",min:10,
+ why:"Paketin nereye gideceğini kafanda canlandıramazsan, hiçbir firewall kuralını ya da Wireshark çıktısını yorumlayamazsın. AI adresi senin yerine okuyabilir ama ağın resmini senin kafana koyamaz.",
+ ex:["IPv4 adresi 32 bittir; 4 oktet halinde yazılır: 192.168.1.10. Her oktet 0–255 arasıdır.","Adresin bir kısmı ağı (network), kalan kısmı o ağdaki cihazı (host) gösterir. Ayrımı subnet mask yapar.","Özel (private) aralıklar: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16. Fabrika ve ofis ağları çoğunlukla bunları kullanır, internete doğrudan çıkmaz.","OT'de PLC ve HMI adresleri genelde sabittir (statik); DHCP nadiren kullanılır."],
+ tryQ:"172.20.5.9 özel bir adres mi? Hangi aralığa giriyor?",tryA:"Evet. 172.16.0.0/12 aralığı 172.16.0.0 – 172.31.255.255 arasını kapsar; 172.20.x.x bunun içinde.",
+ feyn:"Bir IP adresinin iki parçası nedir ve neden ayrı tutulur? Bir arkadaşına anlatır gibi yaz.",
+ keys:"32 bit, 4 oktet; network kısmı + host kısmı; ayrımı subnet mask yapar; private aralıklar internete doğrudan yönlenmez.",
+ quiz:[{q:"Hangisi geçerli bir IPv4 adresi değildir?",o:["10.0.0.1","192.168.300.1","172.16.4.4"],a:1,w:"Bir oktet en fazla 255 olabilir."},
+       {q:"192.168.0.0/16 hangi tür aralıktır?",o:["Public","Private","Loopback"],a:1,w:"RFC 1918 özel aralıklarından biridir."},
+       {q:"OT ağlarında PLC adresleri genelde nasıl atanır?",o:["DHCP ile","Statik","Rastgele"],a:1,w:"Kontrol sistemleri adres değişikliğini sevmez; sabit adres tercih edilir."}],
+ ai:"Adres sınıflarını, private aralıkları ezberlemen gerekmez; AI veya bir tablo anında söyler. Senin işin: adrese bakınca 'bu cihaz hangi ağda, kime doğrudan ulaşabilir?' diye düşünebilmek.",
+ prompt:"Bana 5 tane IPv4 adresi ver. Her biri için önce benim cevabımı bekle: private mı public mi, hangi aralıkta? Cevabı ben yazmadan söyleme.",
+ cards:[["IPv4 kaç bittir?","32 bit (4 oktet × 8 bit)"],["3 private IPv4 aralığı?","10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16"],["Bir oktet hangi aralıkta olur?","0–255"]]},
+{id:"mask",ay:1,t:"Subnet mask ve CIDR",min:12,
+ why:"Subnet hesabı mülakatta, sınavda ve arıza anında kağıt-kalemle istenir. Segmentasyon (OT güvenliğinin temeli) tamamen bu mantığa dayanır. Bu, AI'ya bırakılmayacak çekirdek beceri.",
+ ex:["Mask, adresin kaç bitinin 'ağ' olduğunu söyler. /24 = ilk 24 bit ağ = 255.255.255.0.","Mask'ta 1'ler ağ, 0'lar host bitidir. 255 = 11111111, 0 = 00000000.","İlginç oktet: 255 veya 0 olmayan oktet. Örn. /26 → 255.255.255.192.","Blok boyutu kuralı: 256 − ilginç oktet. /26 → 256−192 = 64. Ağlar 0, 64, 128, 192'de başlar.","Ezber tablosu: 128(/25) 192(/26) 224(/27) 240(/28) 248(/29) 252(/30)."],
+ tryQ:"192.168.10.77/26 adresi hangi ağın içinde? (Blok boyutunu kullan.)",tryA:"/26 → blok 64. Bloklar: 0, 64, 128, 192. 77 → 64–127 bloğunda. Ağ: 192.168.10.64, broadcast: 192.168.10.127.",
+ feyn:"'Blok boyutu' yöntemini kullanarak 10.1.1.200/27'nin ağ adresini nasıl bulduğunu adım adım yaz.",
+ keys:"/27 → mask 255.255.255.224, blok boyutu 256−224=32; bloklar 0,32,64,...,192,224; 200 → 192–223 bloğu; ağ 10.1.1.192, broadcast 10.1.1.223.",
+ quiz:[{q:"/27'nin subnet mask'ı nedir?",o:["255.255.255.240","255.255.255.224","255.255.255.192"],a:1,w:"/27 → son oktette 3 bit ağ: 128+64+32 = 224."},
+       {q:"255.255.255.240 hangi CIDR'dır?",o:["/28","/29","/27"],a:0,w:"240 = 11110000 → 24+4 = 28."},
+       {q:"/26 için blok boyutu?",o:["32","64","128"],a:1,w:"256 − 192 = 64."},
+       {q:"10.0.0.0/8 mask'ı?",o:["255.0.0.0","255.255.0.0","255.255.255.0"],a:0,w:"İlk 8 bit ağ."}],
+ ai:"AI'dan cevap isteme; senin için rastgele soru üretmesini ve senin yolunu kontrol etmesini iste. 'Subnet calculator' sitesi de cevabı verir: kontrol için kullan, öğrenmek için değil.",
+ prompt:"Bana subnet sorusu sor (IP/prefix). Ben ağ adresi, broadcast ve host sayısını hesaplayacağım. Yanlışsam doğru cevabı söyleme; hangi adımda hata yaptığımı ipucuyla göster.",
+ cards:[["/26 mask?","255.255.255.192 (blok 64)"],["/28 mask?","255.255.255.240 (blok 16)"],["/30 mask?","255.255.255.252 (blok 4)"],["Blok boyutu formülü?","256 − ilginç oktet"]]},
+{id:"netbc",ay:1,t:"Network ve broadcast adresi",min:10,
+ why:"Wireshark'ta 255 ile biten bir hedef gördüğünde bunun broadcast olduğunu anında anlaman gerekir. Bu refleks; AI'ya sorarak kazanılmaz.",
+ ex:["Network adresi: bloğun ilk adresi (tüm host bitleri 0). Cihaza verilmez.","Broadcast adresi: bloğun son adresi (tüm host bitleri 1). O ağdaki herkese gider.","Örnek: 192.168.1.130/25 → blok 128 → ağ 192.168.1.128, broadcast 192.168.1.255.","OT'de bazı protokoller ve keşif araçları broadcast kullanır; düz (flat) ağda bu, her cihaza ulaşır."],
+ tryQ:"172.16.8.45/28 için ağ ve broadcast?",tryA:"/28 → blok 16. 45 → 32–47 bloğu. Ağ 172.16.8.32, broadcast 172.16.8.47.",
+ feyn:"Network ve broadcast adresi neden cihazlara verilemez?",
+ keys:"Network = tüm host bitleri 0, ağın kimliği; broadcast = tüm host bitleri 1, herkese mesaj; ikisi de özel amaçlı, host olarak atanamaz.",
+ quiz:[{q:"192.168.5.10/24'ün broadcast adresi?",o:["192.168.5.0","192.168.5.255","192.168.255.255"],a:1,w:"/24'te son oktet tamamen host."},
+       {q:"Network adresinde host bitleri…",o:["hepsi 1","hepsi 0","karışık"],a:1,w:"Network = host bitleri 0."},
+       {q:"10.10.10.70/26'nın ağ adresi?",o:["10.10.10.64","10.10.10.0","10.10.10.70"],a:0,w:"Blok 64 → 64–127."}],
+ ai:"Bu hesabı Python ile otomatikleştirmek (ipaddress modülü) güzel bir 4. ay alıştırması olur; AI kodu yazabilir ama önce elle 20 soru çöz ki kodun doğru olup olmadığını anlayabil.",
+ prompt:"Python'un ipaddress modülüyle network ve broadcast adresini bulan 10 satırlık bir örnek göster. Sonra bana kodu satır satır açıklamamı söyle ve açıklamamı düzelt.",
+ cards:[["Network adresi tanımı?","Bloğun ilk adresi, host bitleri hepsi 0"],["Broadcast adresi tanımı?","Bloğun son adresi, host bitleri hepsi 1"]]},
+{id:"hosts",ay:1,t:"Host aralığı ve host sayısı",min:10,
+ why:"Bir hücre/zone için ne büyüklükte subnet açılacağına sen karar vereceksin. Çok büyük subnet = gereksiz geniş saldırı yüzeyi.",
+ ex:["Host sayısı = 2^(32 − prefix) − 2 (network ve broadcast çıkar).","İlk host = network + 1, son host = broadcast − 1.","/30 → 2 host: iki router arası bağlantı için idealdir.","Tasarım kuralı: ihtiyacın kadar büyük, olabildiğince küçük subnet seç."],
+ tryQ:"Bir üretim hücresinde 1 PLC, 1 HMI, 3 sürücü ve 1 mühendislik bilgisayarı var (+ gateway). En küçük uygun prefix?",tryA:"7 adres gerekiyor. /29 → 6 host (yetmez). /28 → 14 host. Cevap: /28.",
+ feyn:"Neden host sayısı formülünde −2 var? /30 neden router bağlantılarında kullanılır?",
+ keys:"−2: network ve broadcast adresleri; /30 = 4 adres, 2 kullanılabilir host, noktadan noktaya bağlantı için israfsız.",
+ quiz:[{q:"/28 kaç kullanılabilir host?",o:["16","14","30"],a:1,w:"2^4 − 2 = 14."},
+       {q:"/23 kaç kullanılabilir host?",o:["254","510","1022"],a:1,w:"2^9 − 2 = 510."},
+       {q:"192.168.1.64/27 son host adresi?",o:["192.168.1.95","192.168.1.94","192.168.1.96"],a:1,w:"Broadcast .95 → son host .94."}],
+ ai:"AI büyük bir adres planını (IP plan tablosu) senin için Excel'e dökebilir. Ama hangi zone'a kaç host verileceği bir tasarım kararıdır; o senin.",
+ prompt:"Kurgusal bir su arıtma tesisi için 4 zone öner (IT, DMZ, SCADA, PLC). Her zone için cihaz sayısını sen ver, prefix'leri ben seçeceğim; sonra seçimlerimi eleştir.",
+ cards:[["Host sayısı formülü?","2^(32−prefix) − 2"],["/30 kaç host? Nerede kullanılır?","2 host; router-router bağlantısı"],["/24 kaç host?","254"]]},
+{id:"switch",ay:1,t:"Switch: aynı ağ içinde iletim",min:10,
+ why:"OT ağlarının çoğu hâlâ büyük, düz switch ağlarıdır. Switch'in neyi bilip neyi bilmediğini anlamadan segmentasyonun neden gerektiğini savunamazsın.",
+ ex:["Switch Katman 2 (Data Link) cihazıdır; IP'ye değil MAC adresine bakar.","MAC adres tablosu tutar: hangi MAC hangi portta. Gelen çerçevenin kaynak MAC'ini öğrenir.","Hedef MAC tabloda yoksa çerçeveyi tüm portlara gönderir (flooding). Broadcast da tüm portlara gider.","Aynı switch'teki (aynı VLAN) cihazlar birbirine router olmadan ulaşır. Düz OT ağında bir HMI'ı ele geçiren her PLC'ye ulaşabilir."],
+ tryQ:"Bir switch yeni açıldı, tablosu boş. PC-A, PC-B'ye çerçeve gönderiyor. Switch ne yapar?",tryA:"PC-A'nın MAC'ini geldiği portla tabloya yazar; PC-B'nin MAC'ini bilmediği için çerçeveyi diğer tüm portlara gönderir (flood). PC-B cevap verince onun portunu da öğrenir.",
+ feyn:"Switch ve hub arasındaki farkı, bir kargo şirketi benzetmesiyle anlat.",
+ keys:"Switch MAC tablosu öğrenir ve sadece doğru porta iletir; hub her şeyi her porta kopyalar; switch L2, IP bilmez; bilinmeyen hedefte flood eder.",
+ quiz:[{q:"Switch iletim kararını neye göre verir?",o:["IP adresi","MAC adresi","Port numarası"],a:1,w:"Katman 2 → MAC."},
+       {q:"Hedef MAC tabloda yoksa switch…",o:["Çerçeveyi atar","Tüm portlara gönderir","Router'a sorar"],a:1,w:"Unknown unicast flooding."},
+       {q:"Düz (flat) OT ağının ana riski?",o:["Yavaşlık","Her cihazın her cihaza ulaşabilmesi","Pahalı olması"],a:1,w:"Bir noktadan sızma tüm hücreye yayılabilir."}],
+ ai:"Switch komutlarını (show mac address-table vb.) ezberleme; ihtiyaç anında AI/dokümantasyon verir. Kavram (öğrenme, flood, broadcast alanı) senin.",
+ prompt:"Bana bir switch'in MAC tablosunu adım adım dolduracağı 4 çerçevelik bir senaryo ver. Her adımda tablonun son halini ben yazayım, sen kontrol et.",
+ cards:[["Switch hangi katmanda çalışır?","Katman 2 – MAC adresi"],["Unknown unicast flooding nedir?","Hedef MAC bilinmiyorsa tüm portlara gönderme"],["Flat network riski?","Bir cihaz ele geçirilince tüm ağa erişim"]]},
+{id:"router",ay:1,t:"Router ve default gateway",min:10,
+ why:"'Bu paket neden karşıya ulaşmıyor?' sorusunun cevabı genelde gateway veya route'tur. Arıza anında AI'ya topolojiyi anlatman bile, önce senin anlamanı gerektirir.",
+ ex:["Router Katman 3 cihazıdır; farklı ağları birbirine bağlar, IP'ye bakar.","Bilgisayar önce hedefin kendi subnet'inde olup olmadığına bakar (mask ile).","Aynı ağdaysa doğrudan gönderir; değilse paketi default gateway'e (router'ın o ağdaki IP'si) yollar.","Router, routing tablosuna bakıp paketi doğru arayüze iletir. OT'de bu noktaya genelde firewall konur: ağlar arası trafik burada kontrol edilir."],
+ tryQ:"PC: 192.168.1.10/24, gateway 192.168.1.1. Hedef 192.168.2.5. Paket nereye gider?",tryA:"192.168.2.5 kendi ağında (192.168.1.0/24) değil → paket default gateway 192.168.1.1'e gönderilir, router onu 192.168.2.0 ağına iletir.",
+ feyn:"Bir bilgisayar 'bu paketi gateway'e mi yoksa doğrudan mı göndereyim?' kararını nasıl verir?",
+ keys:"Kendi IP + mask ile hedef aynı ağda mı karşılaştırılır; aynıysa doğrudan (ARP ile MAC bulunur), değilse default gateway'e; router routing tablosuyla iletir.",
+ quiz:[{q:"Router hangi katmandadır?",o:["Katman 2","Katman 3","Katman 4"],a:1,w:"Network katmanı, IP."},
+       {q:"Default gateway nedir?",o:["İnternetteki DNS","Kendi ağımızdaki router adresi","Switch'in MAC'i"],a:1,w:"Gateway her zaman senin subnet'inin içindedir."},
+       {q:"10.0.0.5/24 → hedef 10.0.0.200. Gateway kullanılır mı?",o:["Evet","Hayır"],a:1,w:"Aynı /24 içinde; doğrudan gider."}],
+ ai:"Routing tablosu çıktısını AI'ya yapıştırıp açıklatabilirsin (şirket verisi değilse!). Ama önce kendin yorumla, sonra karşılaştır.",
+ prompt:"Bana kurgusal bir 'route print' / 'ip route' çıktısı ver ve 3 hedef IP sor. Her biri için paketin hangi gateway'e gideceğini ben söyleyeyim.",
+ cards:[["Router ne yapar?","Farklı ağlar arasında IP'ye göre paket iletir (L3)"],["Default gateway ne zaman kullanılır?","Hedef kendi subnet'inde değilse"],["OT'de ağlar arası noktaya genelde ne konur?","Firewall"]]},
+{id:"arp",ay:1,t:"ARP: IP'den MAC'e",min:8,
+ why:"ARP'nin kimlik doğrulaması yoktur; OT'de ARP spoofing ile araya girme klasik bir risktir. Wireshark'ta ARP fırtınasını tanımak senin gözünle olur.",
+ ex:["Aynı ağdaki bir IP'ye çerçeve göndermek için MAC lazım. ARP bunu bulur.","'192.168.1.20 kimde?' sorusu broadcast olarak gider; sahibi MAC'iyle cevap verir.","Hedef başka ağdaysa, bilgisayar gateway'in MAC'ini ARP ile bulur.","ARP cevabı doğrulanmaz → sahte cevaplarla trafik saptırılabilir (ARP spoofing)."],
+ tryQ:"PC 192.168.1.10, internetteki 8.8.8.8'e ping atıyor. ARP ile kimin MAC'ini sorar?",tryA:"Gateway'in (örn. 192.168.1.1). Hedef başka ağda olduğu için çerçeve gateway'e gider.",
+ feyn:"ARP spoofing neden mümkün? Bir cümleyle nedenini, bir cümleyle OT'deki sonucunu yaz.",
+ keys:"ARP cevapları kimlik doğrulamasız kabul edilir; saldırgan kendi MAC'ini gateway/PLC IP'si diye duyurur; trafik ona akar, Modbus komutları okunur/değiştirilebilir.",
+ quiz:[{q:"ARP isteği nasıl gönderilir?",o:["Unicast","Broadcast","Multicast"],a:1,w:"Kimin olduğu bilinmediği için herkese sorulur."},
+       {q:"Uzak ağdaki hedef için ARP ile kimin MAC'i sorulur?",o:["Hedefin","Gateway'in","DNS sunucusunun"],a:1,w:"Çerçeve önce gateway'e gider."}],
+ ai:"AI ARP saldırı araçlarını anlatabilir; senin odağın savunma: ARP'yi izleme (anormal ARP sayısı, aynı IP'ye iki MAC) ve segmentasyon.",
+ prompt:"Wireshark'ta ARP spoofing'in hangi belirtilerle görüldüğünü sadece savunma açısından anlat. Sonra bana 3 belirti sor, ben açıklayayım.",
+ cards:[["ARP ne yapar?","IP adresinden MAC adresini bulur (yerel ağda)"],["ARP spoofing neden mümkün?","ARP cevapları doğrulanmaz"]]},
+{id:"dns",ay:1,t:"DNS",min:8,
+ why:"DNS sorgularını okumak, bir cihazın kimle konuşmaya çalıştığını gösterir. OT'de beklenmeyen bir DNS sorgusu kırmızı bayraktır.",
+ ex:["DNS isim → IP çevirir: ornek-site.com → 203.0.113.10.","Genelde UDP 53 kullanır (büyük cevaplarda TCP 53).","Bilgisayar önce önbelleğe, sonra yapılandırılmış DNS sunucusuna sorar.","OT cihazları çoğunlukla IP ile konuşur; bir PLC hücresinden internet DNS sorgusu çıkıyorsa araştırılmalıdır."],
+ tryQ:"Bir HMI'dan saatte bir 'update.unknown-vendor.xyz' sorgusu çıkıyor. İlk düşüncen ne olmalı?",tryA:"Beklenmeyen dış iletişim: güncelleme servisi mi, zararlı mı? Varlık envanteri ve vendor dokümanı kontrol edilir, firewall'da dışarı çıkış engelli mi bakılır.",
+ feyn:"DNS olmasaydı ne olurdu? OT'de neden DNS'e daha az ihtiyaç var?",
+ keys:"İsimler yerine IP ezberlemek gerekirdi; OT cihazları sabit IP ile konuşur, dışarı erişimleri kısıtlı olmalı.",
+ quiz:[{q:"DNS varsayılan portu?",o:["UDP 53","TCP 80","UDP 161"],a:0,w:"53."},
+       {q:"OT ağında internete DNS sorgusu atan PLC…",o:["Normaldir","Araştırılmalıdır"],a:1,w:"Beklenmeyen dış iletişim."}],
+ ai:"DNS kayıt türlerini (A, AAAA, CNAME, MX, PTR) ezberleme; gerektiğinde AI'ya sor. Normal/anormal sorgu ayrımı senin yargın.",
+ prompt:"Bana kurgusal 10 satırlık bir DNS log'u üret (OT ağından). İçine 1-2 şüpheli sorgu koy, hangileri olduğunu söyleme; ben bulayım.",
+ cards:[["DNS ne yapar?","İsmi IP adresine çevirir"],["DNS portu?","UDP/TCP 53"]]},
+{id:"tcpudp",ay:1,t:"TCP, UDP ve portlar",min:10,
+ why:"Firewall kuralı = 'kim, kime, hangi port'. Endüstriyel portları tanımadan OT trafiğine bakmak, plakasız arabaları saymak gibidir.",
+ ex:["TCP: bağlantılı, sıralı, kayıp paketi tekrar gönderir. Güvenilirlik gerekiyorsa.","UDP: bağlantısız, hızlı, garanti yok. DNS, video, bazı endüstriyel protokoller.","Port, bir cihazdaki servisi belirtir: IP = bina, port = daire numarası.","OT portları: Modbus TCP 502, S7comm 102, DNP3 20000, OPC UA 4840, EtherNet/IP 44818."],
+ tryQ:"Wireshark'ta 10.1.1.50:51234 → 10.1.1.10:502 görüyorsun. Kim istemci, kim sunucu, ne protokolü?",tryA:"10.1.1.50 istemci (rastgele yüksek port), 10.1.1.10 sunucu, port 502 → Modbus TCP. Muhtemelen 10.1.1.10 bir PLC.",
+ feyn:"Hangi durumda TCP, hangi durumda UDP seçilir? Birer OT örneğiyle anlat.",
+ keys:"TCP güvenilirlik/sıra gerektiğinde (Modbus TCP komutları), UDP hız/düşük gecikme gerektiğinde (DNS, bazı I/O veya izleme); port servis kimliği.",
+ quiz:[{q:"Modbus TCP portu?",o:["102","502","4840"],a:1,w:"502."},
+       {q:"OPC UA varsayılan portu?",o:["4840","20000","443"],a:0,w:"4840."},
+       {q:"Kayıp paketleri yeniden gönderen?",o:["UDP","TCP"],a:1,w:"TCP güvenilirdir."}],
+ ai:"Tüm port listesini ezberleme; ana 5 OT portunu bil, gerisini AI veya IANA listesinden bak.",
+ prompt:"Bana 8 tane 'kaynak IP:port → hedef IP:port' satırı ver (OT ağı). Her biri için protokolü ve kimin istemci olduğunu ben söyleyeyim, sen düzelt.",
+ cards:[["Modbus TCP portu?","502"],["S7comm portu?","102"],["DNP3 portu?","20000"],["OPC UA portu?","4840"],["TCP vs UDP tek cümle?","TCP güvenilir/bağlantılı, UDP hızlı/bağlantısız"]]},
+{id:"sema",ay:1,t:"Ayın çıktısı: ağ şeması",min:15,
+ why:"Plandaki 1. ay çıktısı. Çizimi bir araç yapabilir; hangi kutunun nerede, hangi IP'yle durduğuna karar vermek öğrenmenin kendisi.",
+ ex:["2 bilgisayar + 1 switch + 1 router + internet bulutu.","Her cihaza IP/prefix yaz, bilgisayarlara gateway yaz.","Router'ın iki arayüzü olur: iç ağ (örn. 192.168.1.1/24) ve dış.","Kağıda çiz, fotoğrafını çek; dijital çizim için draw.io kullanılabilir."],
+ tryQ:"Şemanda PC1 192.168.1.10/24 ve PC2 192.168.2.10/24 ise, aynı switch'e bağlı oldukları halde birbirlerine ulaşabilir mi?",tryA:"Doğrudan hayır: farklı subnet'teler. Router üzerinden (her birinin gateway'i doğruysa) ulaşırlar.",
+ feyn:"Şemanı hiç ağ bilmeyen birine 5 cümlede anlat.",
+ keys:"Cihazlar, IP'ler, aynı ağ içinde switch üzerinden doğrudan; farklı ağa router (gateway) üzerinden; router'ın her arayüzü farklı ağda.",
+ quiz:[{q:"Router'ın kaç IP adresi olabilir?",o:["Sadece 1","Her arayüz için 1"],a:1,w:"Her arayüz ayrı ağda."}],
+ ai:"Şemanın fotoğrafını AI'ya gösterip 'hata var mı?' diye sorabilirsin. Önce kendin kontrol listesini uygula: her cihaz IP'li mi, gateway'ler router'ın iç IP'si mi?",
+ prompt:"Ağ şemamı tarif edeceğim. Bana sadece soru sorarak hataları bulmamı sağla (örn. 'PC2'nin gateway'i hangi ağda?'). Hatayı doğrudan söyleme.",
+ cards:[["Gateway hangi ağda olmalı?","Cihazın kendi subnet'inde"]]},
+{id:"handshake",ay:2,t:"TCP 3'lü el sıkışma",min:10,
+ why:"Wireshark analizinde her bağlantının başı ve sonu bu paketlerdir. Tarama (scan) ile normal bağlantıyı ayırmanın yolu buradan geçer.",
+ ex:["1) İstemci SYN gönderir. 2) Sunucu SYN-ACK döner. 3) İstemci ACK ile onaylar.","Kapanış: FIN/ACK; ani kesme: RST.","Kapalı porta SYN → RST döner. Çok sayıda hedefe SYN ama tamamlanmayan bağlantı → tarama işareti.","Wireshark filtresi: tcp.flags.syn==1 && tcp.flags.ack==0 (sadece bağlantı başlangıçları)."],
+ tryQ:"Bir IP'den 2 saniyede 200 farklı porta SYN gidiyor, çoğuna RST geliyor. Bu ne?",tryA:"Port taraması (port scan). OT'de çok tehlikelidir: bazı eski PLC'ler tarama sırasında çökebilir.",
+ feyn:"SYN, SYN-ACK, ACK'yi telefon görüşmesi benzetmesiyle anlat.",
+ keys:"SYN: arama/merhaba; SYN-ACK: duydum, sen de duyuyor musun; ACK: duyuyorum, başlayalım; RST: kapat; tarama: tamamlanmayan çok sayıda SYN.",
+ quiz:[{q:"El sıkışmanın 2. paketi?",o:["SYN","SYN-ACK","ACK"],a:1,w:"Sunucunun cevabı."},
+       {q:"Kapalı porta SYN gönderilince ne döner?",o:["SYN-ACK","RST","Hiçbir şey olmaz"],a:1,w:"Genelde RST (firewall varsa sessiz kalabilir)."}],
+ ai:"Wireshark filtre sözdizimini AI hızla yazar. Senin işin: çıktıya bakıp 'bu normal mi?' kararını vermek.",
+ prompt:"Bana SYN taraması ile normal TCP bağlantısını Wireshark'ta ayırt etmemi sağlayacak 3 filtre öner. Her filtrenin neyi gösterdiğini önce ben tahmin edeyim.",
+ cards:[["3'lü el sıkışma sırası?","SYN → SYN-ACK → ACK"],["RST ne demek?","Bağlantıyı ani sonlandır / port kapalı"],["Port scan belirtisi?","Çok porta SYN, bağlantı tamamlanmıyor"]]},
+{id:"vlan",ay:2,t:"VLAN ve segmentasyonun ilk adımı",min:10,
+ why:"IEC 62443'teki zone/conduit fikrinin ağdaki karşılığı VLAN + firewall'dur. Bunu kendi kelimelerinle savunamıyorsan, mimari çizemezsin.",
+ ex:["VLAN, tek bir fiziksel switch'i birden çok mantıksal switch'e böler.","Farklı VLAN'lar birbirini doğrudan görmez; aralarında router/L3 switch/firewall gerekir.","Trunk port birden çok VLAN taşır; 802.1Q etiketi (tag) VLAN numarasını gösterir.","OT örneği: VLAN 10 ofis, VLAN 20 SCADA, VLAN 30 PLC. Aralarındaki trafik firewall kurallarıyla sınırlanır."],
+ tryQ:"VLAN 20'deki HMI, VLAN 30'daki PLC'ye Modbus ile ulaşmalı ama ofis (VLAN 10) ulaşmamalı. Kural ne olur?",tryA:"Firewall'da: VLAN20 HMI IP → VLAN30 PLC IP, TCP 502 İZİN; VLAN10 → VLAN30 tümü RET (varsayılan ret).",
+ feyn:"VLAN tek başına güvenlik sağlar mı? Neden firewall da gerekir?",
+ keys:"VLAN sadece ayırır; aralarda yönlendirme açılırsa her şey geçebilir; firewall hangi trafiğin geçeceğini kurallarla sınırlar; varsayılan ret.",
+ quiz:[{q:"Farklı VLAN'lar arası iletişim için ne gerekir?",o:["Hub","Router/L3/firewall","Daha uzun kablo"],a:1,w:"L3 cihazı."},
+       {q:"802.1Q ne taşır?",o:["VLAN etiketi","MAC tablosu","DNS kaydı"],a:0,w:"Trunk üzerindeki VLAN tag."}],
+ ai:"Switch'e VLAN konfigürasyonu yazdırmak AI işi. Hangi cihaz hangi zone'a girer, conduit'ten ne geçer — bu tasarım senin.",
+ prompt:"Bir su tankı sistemi (seviye sensörü, pompa, PLC, HMI, mühendislik PC) için VLAN planı yapacağım. Önce benim planımı bekle, sonra IEC 62443 zone/conduit mantığıyla eleştir.",
+ cards:[["VLAN nedir?","Bir switch'i mantıksal ağlara bölmek"],["VLAN güvenlik için yeterli mi?","Hayır; aralarda firewall kuralları gerekir"],["Trunk port?","Birden çok VLAN'ı 802.1Q etiketiyle taşır"]]},
+{id:"wireshark",ay:2,t:"Wireshark ilk bakış",min:12,
+ why:"Ayın çıktısı bir analiz raporu. Ekran görüntüsünü AI yorumlayabilir ama mülakatta ekranı paylaşıp senin anlatman istenecek.",
+ ex:["Capture filter yakalamayı sınırlar; display filter sadece gösterimi süzer.","Temel display filtreleri: ip.addr==10.0.0.5 · tcp.port==502 · dns · arp · http.","Bir pakete sağ tık → Follow → TCP Stream: konuşmanın tamamı.","Statistics → Conversations: kim kiminle ne kadar konuşmuş, ilk bakış için ideal.","Sadece kendi trafiğini veya izinli örnek PCAP'leri incele."],
+ tryQ:"Sadece Modbus trafiğini görmek için display filtresi?",tryA:"tcp.port==502 (veya protokol çözülüyorsa: modbus / mbtcp).",
+ feyn:"Bir PCAP dosyasını açtığında ilk 3 adımın ne olur, neden bu sırayla?",
+ keys:"Statistics/Conversations ile genel resim; Protocol Hierarchy ile hangi protokoller; sonra ilginç konuşmaya filtre + Follow Stream.",
+ quiz:[{q:"Sadece gösterimi süzen filtre?",o:["Capture filter","Display filter"],a:1,w:"Display filter."},
+       {q:"Konuşmanın tamamını görmek için?",o:["Follow TCP Stream","Export","Coloring rules"],a:0,w:"Follow → TCP Stream."}],
+ ai:"AI'ya filtre yazdır, PCAP özetini çıkart (kendi lab trafiğin!). Raporun 'Gözlemler' kısmını ise kendin yaz: AI'ın yazdığı gözlem, senin gözlemin değildir.",
+ prompt:"Wireshark'ta kendi ev ağımda 5 dakikalık trafik yakaladım. Bana analiz için 5 adımlık bir kontrol listesi ver; her adımda ne bulduğumu ben yazacağım, sen sorularla derinleştir.",
+ cards:[["Capture vs display filter?","Capture yakalamayı, display gösterimi sınırlar"],["Modbus display filtresi?","tcp.port==502"],["Genel resim için menü?","Statistics → Conversations"]]}
+,
+{id:"katman",ay:2,t:"Paketin katmanları: Wireshark'ta bir paketi okumak",min:10,
+ why:"Wireshark'ın orta panelindeki her satır bir katmandır. Hangi bilginin hangi katmanda olduğunu bilmeden 'sorun ağda mı, uygulamada mı?' sorusuna cevap veremezsin.",
+ ex:["Bir paket iç içe zarflar gibidir (encapsulation): uygulama verisi → TCP/UDP → IP → Ethernet.","Wireshark detay panelinde yukarıdan aşağı: Frame (yakalama bilgisi) → Ethernet II (MAC) → Internet Protocol (IP, TTL) → TCP/UDP (portlar, bayraklar) → uygulama (DNS, HTTP, Modbus).","MAC adresleri her router'da değişir, IP adresleri baştan sona aynı kalır (NAT yoksa).","Bir alana tıkla, altta ham baytlarda yeri vurgulanır. Sağ tık → Apply as Filter ile o alandan filtre yapılır."],
+ tryQ:"Bir Modbus paketinde hedef MAC router'ın MAC'i, hedef IP ise PLC'nin IP'si. Bu ne anlama gelir?",tryA:"PLC gönderenle aynı ağda değil: çerçeve önce gateway'e (router) gidiyor, IP hedefi değişmeden PLC'nin ağına yönlendiriliyor.",
+ feyn:"Bir paketin katmanlarını mektup–zarf–kargo kutusu benzetmesiyle anlat. Hangi bilgi hangi zarfta?",
+ keys:"Ethernet=MAC (yerel teslim, her atlamada değişir); IP=kaynak/hedef adres (uçtan uca); TCP/UDP=port (hangi servis); uygulama=içerik; encapsulation.",
+ quiz:[{q:"MAC adresleri hangi satırda görünür?",o:["Ethernet II","Internet Protocol","TCP"],a:0,w:"Katman 2."},
+       {q:"TTL alanı hangi başlıktadır?",o:["TCP","IP","Ethernet"],a:1,w:"IP başlığı; her router'da 1 azalır."},
+       {q:"Paket router'dan geçince ne değişir?",o:["IP adresleri","MAC adresleri","Port numaraları"],a:1,w:"Yerel teslim bilgisi (MAC) her atlamada yenilenir."}],
+ ai:"Bir alanın ne anlama geldiğini (örn. 'IP flags: Don't fragment') AI'ya sormak zaman kazandırır. Ama paketi katman katman kendin gezmeyi alışkanlık yap; mülakatta ekran paylaşımında bunu yapacaksın.",
+ prompt:"Wireshark'ta bir DNS paketinin detay panelini katman katman anlatacağım. Her katmanda neyi doğru, neyi eksik söylediğimi düzelt; eksikleri soru olarak sor.",
+ cards:[["Encapsulation sırası (dıştan içe)?","Ethernet → IP → TCP/UDP → uygulama"],["Router'dan geçince ne değişir?","MAC adresleri (IP aynı kalır)"],["TTL nerede, ne işe yarar?","IP başlığında; her router'da 1 azalır, döngüyü önler"]]},
+{id:"dnspkt",ay:2,t:"DNS sorgusunu paket düzeyinde okumak",min:10,
+ why:"Plandaki 2. ay görevi: DNS sorgusu hakkında ekran görüntülü not. Bir sorgu–cevap çiftini kendi gözünle eşleştirebilmek, log analizinin ilk adımı.",
+ ex:["İstemci rastgele yüksek bir porttan DNS sunucusunun 53. portuna sorgu (query) gönderir.","Cevap (response) aynı Transaction ID ile döner; Wireshark ikisini eşleştirir.","Cevabın Answers bölümünde kayıt türü (A = IPv4, AAAA = IPv6), IP ve TTL (önbellek süresi) görünür.","Faydalı filtreler: dns · dns.flags.response==0 (sadece sorgular) · dns.qry.name contains \"ornek\"."],
+ tryQ:"Aynı Transaction ID'li bir sorgu var ama cevabı yok. Olası 3 neden?",tryA:"DNS sunucusuna ulaşılamıyor (firewall/route), sunucu cevap vermiyor, ya da yakalama cevabı kaçırdı (yanlış arayüz). Sonra tekrar deneme (retransmission) görürsün.",
+ feyn:"Tarayıcına bir site adı yazdığında DNS tarafında hangi paketler oluşur? Kaynak/hedef port ve Transaction ID'yi kullanarak anlat.",
+ keys:"Sorgu: istemci yüksek port → sunucu 53, UDP; Transaction ID ile eşleşme; cevapta A/AAAA kaydı, IP, TTL; önce önbellek kontrolü.",
+ quiz:[{q:"Sorgu ile cevabı eşleştiren alan?",o:["TTL","Transaction ID","Checksum"],a:1,w:"Aynı ID."},
+       {q:"Sadece DNS sorgularını gösteren filtre?",o:["dns.flags.response==0","dns.flags.response==1","udp.port==80"],a:0,w:"0 = sorgu, 1 = cevap."},
+       {q:"A kaydı ne döndürür?",o:["IPv6 adresi","IPv4 adresi","Mail sunucusu"],a:1,w:"AAAA IPv6, MX mail."}],
+ ai:"Ekran görüntüsündeki alanları AI'ya açıklatabilirsin, ama notundaki 'ne gördüm, ne anlama geliyor' cümleleri senin olsun. Sadece kendi trafiğini kullan.",
+ prompt:"Kendi bilgisayarımda yakaladığım bir DNS sorgu–cevap çiftini anlatacağım (alan adını değiştireceğim). Notumu okuyup eksik bıraktığım alanları soru olarak sor.",
+ cards:[["DNS sorgu–cevap eşleşmesi?","Aynı Transaction ID"],["dns.flags.response==0?","Sadece sorgular"],["DNS cevabındaki TTL?","Kaydın önbellekte tutulma süresi (saniye)"]]},
+{id:"https",ay:2,t:"HTTP ve HTTPS trafiğinde ne görünür?",min:10,
+ why:"Şifreli trafiğin içeriğini görmek zorunda değilsin; başlık, uç nokta ve akış bilgisi de analizdir. Neyin görünüp neyin görünmediğini bilmek, izleme tasarımının temeli.",
+ ex:["HTTP düz metindir: http.request filtresiyle metot (GET/POST), Host ve URL açıkça okunur.","HTTPS'te içerik TLS ile şifrelidir: URL yolu, form verisi, cevap görünmez.","Yine de görünenler: IP'ler, port 443, paket boyutları ve zamanlama, çoğu zaman TLS ClientHello içindeki sunucu adı (SNI).","Filtreler: http.request · tls.handshake.type==1 (ClientHello) · tls.handshake.extensions_server_name.","OT bağlantısı: Modbus TCP, eski S7 gibi birçok endüstriyel protokol HTTP gibi şifresizdir; komutlar ağda okunabilir."],
+ tryQ:"HTTPS trafiğinde bir mühendislik PC'sinin gece 03:00'te bilinmeyen bir sunucuya 2 GB veri gönderdiğini görüyorsun. İçeriği göremiyorsun. Ne söyleyebilirsin?",tryA:"İçerik olmasa da şüpheli: alışılmadık saat, büyük çıkış verisi, bilinmeyen hedef (SNI/IP ile kontrol). Veri sızdırma olasılığı araştırılmalı; meta veri tek başına alarm için yeterli.",
+ feyn:"HTTPS'in neyi gizlediğini ve neyi gizleyemediğini bir güvenlik analisti gözüyle anlat.",
+ keys:"Gizler: içerik, URL yolu, form/cevap; gizleyemez: IP/port, zamanlama, boyut, çoğu zaman SNI; meta veri analizi; OT protokollerinin çoğu şifresiz.",
+ quiz:[{q:"HTTPS'te genelde görünür olan?",o:["Form içeriği","Sunucu adı (SNI)","URL yolu"],a:1,w:"ClientHello'da SNI çoğunlukla açıktır."},
+       {q:"HTTP isteklerini gösteren filtre?",o:["http.request","tls","tcp.flags.syn==1"],a:0,w:"Metot, Host, URI görünür."},
+       {q:"Modbus TCP varsayılan olarak…",o:["Şifrelidir","Şifresizdir"],a:1,w:"Kimlik doğrulama ve şifreleme yoktur."}],
+ ai:"TLS sürümleri, şifre takımları gibi detayları AI'ya bırakabilirsin. 'Bu meta veri şüpheli mi?' yargısı ise senin işin.",
+ prompt:"Bana içeriği şifreli 5 kurgusal bağlantı özeti ver (saat, kaynak, hedef SNI, boyut). Hangilerinin şüpheli olduğunu ve nedenini ben söyleyeyim; sen sorularla zorla.",
+ cards:[["HTTPS neyi gizleyemez?","IP/port, zamanlama, boyut, çoğu zaman SNI"],["TLS ClientHello filtresi?","tls.handshake.type==1"],["Modbus TCP'de şifreleme var mı?","Hayır, kimlik doğrulama da yok"]]},
+{id:"baseline",ay:2,t:"Normal trafiğin profili (baseline)",min:12,
+ why:"Güvenliği sağlamak için önce ağda neyin normal olduğunu gözlemlemelisin. OT izleme ürünlerinin hepsi bu fikre dayanır; AI anormali ancak sen normali tanımlarsan bulabilir.",
+ ex:["OT trafiği IT'ye göre çok öngörülebilirdir: aynı cihazlar, aynı portlar, düzenli aralıklar (örn. HMI her saniye PLC'yi okur).","Baseline: kim kiminle, hangi protokolle, ne sıklıkta, ne kadar veri konuşuyor?","Wireshark'ta: Statistics → Conversations, Endpoints, Protocol Hierarchy, I/O Graphs.","Anormal örnekler: yeni cihaz, yeni port, internete çıkış, bakım saati dışında PLC'ye yazma (write) komutu, tarama."],
+ tryQ:"Baseline: HMI (10.0.20.5) → PLC (10.0.30.10) TCP 502, saniyede 1 okuma. Bugün ek olarak 10.0.10.44 → 10.0.30.10 TCP 502 yazma komutları var. Ne düşünürsün?",tryA:"10.0.10.x ofis ağı; PLC'ye ofisten Modbus yazma baseline'da yok. Ya segmentasyon açığı ya yetkisiz erişim. Önce kaynak cihazı ve bakım kaydını kontrol et, firewall kuralını incele.",
+ feyn:"OT'de anomali tespiti neden IT'ye göre daha kolay olabilir? Bir örnekle anlat.",
+ keys:"OT trafiği tekrarlı ve deterministik; sabit cihaz/port/aralık; sapmalar (yeni cihaz, yeni port, write, dış bağlantı) belirgin; baseline önce belgelenmeli.",
+ quiz:[{q:"Kim kiminle konuşuyor sorusu için Wireshark menüsü?",o:["Statistics → Conversations","Edit → Preferences","View → Zoom"],a:0,w:"Conversations ve Endpoints."},
+       {q:"Hangisi OT'de tipik bir anomali belirtisidir?",o:["HMI'ın PLC'yi her saniye okuması","Bakım dışında PLC'ye yazma komutu"],a:1,w:"Düzenli okuma normal, beklenmeyen yazma değil."}],
+ ai:"AI'ya sentetik bir 'normal' ve 'anormal' trafik tablosu ürettirip kendini test edebilirsin. Gerçek iş ağının trafiğini kullanma.",
+ prompt:"Kurgusal bir su arıtma tesisi için 10 satırlık 'normal' Modbus/DNS/HTTP bağlantı tablosu üret. Sonra 2 anomali eklenmiş ikinci bir tablo ver; anomalileri ben bulayım.",
+ cards:[["Baseline nedir?","Ağın normal trafik profili: kim, kiminle, hangi protokol, ne sıklıkta"],["OT trafiği neden öngörülebilir?","Sabit cihazlar, sabit portlar, periyodik sorgulama"],["Baseline için 3 Wireshark aracı?","Conversations, Endpoints, Protocol Hierarchy (+ I/O Graph)"]]},
+{id:"readme",ay:2,t:"Ayın çıktısı: GitHub deposu ve README",min:15,
+ why:"İşverenin göreceği şey: düşünme biçimin. README'nin iskeletini AI yazabilir; 'Gözlemler' ve 'Ne öğrendim' kısmı senin değilse portföy değil, kopya olur.",
+ ex:["Depo adı: network-traffic-analysis. İçerik: README, ağ topolojisi, analiz notu, ekran görüntüleri, kullanılan filtreler.","README başlıkları: Amaç · Mimari · Kurulum · Gözlemler · Güvenlik notları · Sonuçlar ve sonraki adımlar.","Ekran görüntülerinde şirket IP'si, cihaz adı, kullanıcı adı olmamalı. Sadece ev/lab trafiği.","PCAP dosyası kişisel veri içerebilir: depoya koyma ya da .gitignore'a ekle; gerekiyorsa sadece filtrelenmiş küçük örnek koy."],
+ tryQ:"Ekran görüntünde iş laptopunun hostname'i ve şirket DNS sunucusu görünüyor. Ne yaparsın?",tryA:"O görüntüyü kullanmam. Ev bilgisayarımda yeniden yakalarım ya da tamamen lab trafiği kullanırım. Bulanıklaştırma yerine temiz kaynak tercih edilir.",
+ feyn:"'Gözlemler' bölümü için TCP handshake hakkında 3 cümle yaz: ne gördün, neden önemli, OT'de ne anlama gelir?",
+ keys:"Somut gözlem (SYN, SYN-ACK, ACK paket numaraları/süre), anlamı (bağlantı kurulumu, RTT), OT bağlantısı (tamamlanmayan SYN = tarama, eski PLC'ler için risk).",
+ quiz:[{q:"README'de mutlaka olması gereken bölüm?",o:["Kişisel hobiler","Amaç ve kurulum","Şirket ağ şeması"],a:1,w:"Önerilen başlıklar."},
+       {q:"PCAP dosyasını depoya koymadan önce?",o:["Hiçbir şey","Kişisel/şirket verisi içeriyor mu kontrol et","Sıkıştır yeter"],a:1,w:"Gizli bilgi sızıntısı kontrolü."}],
+ ai:"README iskeleti, Markdown düzeni ve İngilizce/Almanca özet AI işi. Gözlemler, sonuçlar ve 'neyi iyileştirirdim' senin.",
+ prompt:"network-traffic-analysis deposu için README iskeleti oluştur (Amaç, Mimari, Kurulum, Gözlemler, Güvenlik notları, Sonuçlar). Gözlemler ve Sonuçlar bölümlerini boş bırak, her birine kendime sormam gereken 3 soru yaz.",
+ cards:[["README 6 başlığı?","Amaç, Mimari, Kurulum, Gözlemler, Güvenlik notları, Sonuçlar/sonraki adım"],["Portföyde asla olmaması gereken?","Şirket IP'si, logu, kodu, ekran görüntüsü, kimlik bilgisi"]]}
+];
+const MONTHS_TR=[
+{n:1,t:"Ağlara sağlam giriş",out:"1 sayfalık TCP/IP sözlüğü + ağ şeması",ai:"Sözlüğün İngilizce/Almanca çevirisi, şemanın temiz çizimi",
+ k:[["s","IP, subnet mask, gateway ve DNS'i kendi cümlelerinle açıkla"],["s","TCP ve UDP farkını iki örnekle yaz"],["ai","Cisco Networking Academy temel ağ dersine başla"],["u","2 bilgisayar + router içeren ağ şeması çiz"]]},
+{n:2,t:"Wireshark ile ağ analizi",out:"README + 3 açıklamalı ekran görüntüsü + 1 analiz raporu",ai:"Filtre sözdizimi, README iskeleti, yazım düzeltme",
+ k:[["ai","Wireshark kur, sadece kendi trafiğini veya izinli PCAP'i incele"],["s","DNS, TCP, HTTP/HTTPS'yi filtreleyip paketlerin rolünü açıkla"],["s","TCP handshake ve DNS sorgusu üzerine ekran görüntülü not yaz"],["u","GitHub'da network-traffic-analysis deposunu aç, README yaz"]]},
+{n:3,t:"Linux, Windows, sanallaştırma",out:"Linux komut notu + örnek log açıklaması",ai:"Komut sözdizimi, man sayfası özeti",
+ k:[["ai","Linux VM kur, snapshot al/geri yükle"],["ai","pwd, ls, cd, cat, grep, chmod, ps, ss komutlarını dene"],["s","Kullanıcı, grup, dosya izni, servis kavramları"],["s","Bir test logunu okuyup ne olduğunu raporla"]]},
+{n:4,t:"Python ve Git temeli",out:"Python mini-proje + örnek çıktı + README + test",ai:"Kod iskeleti, hata mesajı açıklama, sentetik log üretme",
+ k:[["s","Dosya, liste, sözlük, CSV, JSON işlemlerini tekrar et"],["u","Uydurma log'dan olay sayan script yaz"],["ai","Git commit, branch, PR, .gitignore kullan"],["u","Kodu ve çalıştırma talimatını GitHub'da belgele"]]},
+{n:5,t:"PLC / SCADA kavramları",out:"Su tankı süreç diyagramı + IT/OT karşılaştırması",ai:"Terim sözlüğü, diyagram çizim aracı",
+ k:[["s","PLC, HMI, SCADA, sensör, aktüatör, mühendislik istasyonu"],["s","PLC scan cycle (oku–çalıştır–yaz)"],["u","Su tankı senaryosu çiz: sensör, pompa, PLC, HMI"],["s","IT ve OT arasındaki erişilebilirlik/güvenlik/emniyet farkı"]]},
+{n:6,t:"Endüstriyel haberleşme",out:"Karşılaştırma tablosu + iletişim diyagramı",ai:"Tablo biçimlendirme, kaynak özetleme (doğrula!)",
+ k:[["s","Modbus TCP: istemci/sunucu, register, function code"],["s","OPC UA: güvenli oturum ve sertifika amacı"],["ai","PROFINET'in yerini kavramsal düzeyde öğren"],["u","Modbus / OPC UA / PROFINET karşılaştırma tablosu"]]},
+{n:7,t:"Sanal PLC laboratuvarı",out:"İzole lab topolojisi + çalışan simülasyon + kurulum notu",ai:"Kurulum hatalarını ayıklama",
+ k:[["ai","OpenPLC belgelerini oku, kurulum koşullarını kontrol et"],["u","İzole sanal ağda PLC simülasyonu kur"],["s","Su tankı/konveyör kontrol mantığını belgele"],["u","virtual-plc-security-lab deposunu aç"]]},
+{n:8,t:"OT trafiğini yorumlama",out:"5–8 ekran görüntülü lab analizi",ai:"Paket alanlarının açıklaması",
+ k:[["s","Kendi lab'ındaki Modbus trafiğini Wireshark'ta incele"],["u","Okuma/yazma örneklerini paket düzeyinde tabloya dök"],["s","Protokolün güvenlik sınırlamalarını araştır"],["u","Risk notu: segmentasyon, erişim kontrolü, izleme"]]},
+{n:9,t:"IEC 62443 ve OT ağ mimarisi",out:"Industrial Network Architecture diyagramı + kontrol listesi",ai:"Standart özetleri (resmî kaynakla doğrula)",
+ k:[["s","IEC 62443'te operatör, entegratör, üretici rolleri"],["s","Zone/conduit, defense-in-depth, endüstriyel DMZ"],["u","Kurgusal fabrika: IT, DMZ, SCADA, PLC ağ şeması"],["s","Uzaktan bakım için en az 4 koruma kontrolü"]]},
+{n:10,t:"Risk analizi ve tespit",out:"Risk Assessment v1 + 2 savunma senaryosu",ai:"Tablo şablonu, MITRE tekniklerini listeleme",
+ k:[["u","Sanal fabrika için varlık envanteri"],["s","5 risk için olasılık, etki, kontrol, kalan risk"],["ai","MITRE ATT&CK for ICS'ten 2 savunma senaryosu seç"],["s","Her senaryo için izleme belirtisi ve koruma önerisi"]]},
+{n:11,t:"GitHub portföyünü bitirme",out:"2 bitmiş repo + 1 mimari/risk raporu",ai:"README düzeni, gizli bilgi taraması",
+ k:[["ai","README'lere amaç, mimari, kurulum, sonuç ekle"],["s","Sır/şirket verisi sızıntısı kontrolü"],["u","Kurulumu sıfırdan uygulayıp tekrarlanabilirliği test et"],["u","GitHub profilinde OT/ICS tanıtımı"]]},
+{n:12,t:"CV, İngilizce, değerlendirme",out:"CV + profil + portföy + 2. yıl hedefi",ai:"Almanca/İngilizce metin cilası",
+ k:[["s","CV'ye sadece gerçekten kullandıklarını yaz"],["ai","Her proje için 2–3 cümle Almanca ve İngilizce açıklama"],["s","Segmentasyon, PLC/SCADA, Modbus üzerine 5 mülakat sorusu yanıtla"],["s","2. yılın odağını seç: network / monitoring / architecture"]]}
+];
+const PROMPTS_TR=[
+["Sokratik öğretmen","Konu: [KONU]. Bana cevabı verme. Sadece sorular sorarak beni doğru anlayışa götür. Her seferinde tek soru sor ve cevabımı bekle. 5 sorudan sonra seviyemi 1–5 arası puanla."],
+["Açıklamamı eleştir (Feynman)","Aşağıda [KONU] hakkındaki kendi açıklamam var. Doğru olanları, eksikleri ve yanlışları ayrı ayrı listele. Eksikler için cevabı verme, ipucu ver.\n\nAçıklamam: ..."],
+["Takıldım: sadece ipucu","Şu soruda takıldım: [SORU]. Benim denemem: [DENEMEN]. Cevabı söyleme. Hatamın hangi adımda olduğunu göster ve bir sonraki adım için tek bir ipucu ver."],
+["Beni test et","[KONU] hakkında 5 soruluk karışık bir test hazırla (2 çoktan seçmeli, 2 kısa cevap, 1 senaryo). Soruları tek tek sor, cevabımı bekle, sonunda zayıf noktalarımı söyle."],
+["Lab arkadaşı","Kendi izole lab'ımda [ARAÇ/ADIM] yapıyorum ve şu hatayı alıyorum: [HATA METNİ]. Önce bana kontrol etmem gereken 3 şeyi sor; cevaplarıma göre ilerleyelim. Bana komut verirsen ne yaptığını da açıkla."],
+["Doğrulama","Az önce verdiğin bilgiyi hangi resmî kaynakta doğrulayabilirim (NIST, IEC, Wireshark docs, vendor dokümanı)? Emin olmadığın kısımları açıkça belirt."],
+["Teknik dil (DE/EN)","Şu teknik açıklamayı önce İngilizce, sonra basit Almanca (B1) yaz. Kullandığın 5 önemli terimi Türkçe karşılığıyla listele:\n\n..."]
+];
+
+
+const LESSONS_EN=[
+{id:"ip",ay:1,t:"IP addresses",min:10,
+ why:"If you can't picture where a packet is going, you can't interpret a single firewall rule or Wireshark capture. AI can read an address for you, but it can't put the picture of the network in your head.",
+ ex:["An IPv4 address is 32 bits, written as 4 octets: 192.168.1.10. Each octet ranges from 0 to 255.","Part of the address identifies the network, the rest identifies the device (host) on that network. The subnet mask draws the line.","Private ranges: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16. Plant and office networks mostly use these; they are not routed on the internet.","In OT, PLC and HMI addresses are usually static; DHCP is rarely used."],
+ tryQ:"Is 172.20.5.9 a private address? Which range does it belong to?",tryA:"Yes. 172.16.0.0/12 covers 172.16.0.0 – 172.31.255.255, and 172.20.x.x falls inside it.",
+ feyn:"What are the two parts of an IP address and why are they kept separate? Write it as if explaining to a friend.",
+ keys:"32 bits, 4 octets; network part + host part; the subnet mask separates them; private ranges are not routed on the internet.",
+ quiz:[{q:"Which is NOT a valid IPv4 address?",o:["10.0.0.1","192.168.300.1","172.16.4.4"],a:1,w:"An octet can be at most 255."},
+       {q:"What kind of range is 192.168.0.0/16?",o:["Public","Private","Loopback"],a:1,w:"It is one of the RFC 1918 private ranges."},
+       {q:"How are PLC addresses usually assigned in OT networks?",o:["Via DHCP","Statically","Randomly"],a:1,w:"Control systems don't like address changes; fixed addresses are preferred."}],
+ ai:"You don't need to memorise address classes or private ranges; AI or a table tells you instantly. Your job: look at an address and ask 'which network is this device in, and who can it reach directly?'",
+ prompt:"Give me 5 IPv4 addresses. For each one, wait for my answer first: private or public, and which range? Don't tell me the answer before I write mine.",
+ cards:[["How many bits is IPv4?","32 bits (4 octets × 8 bits)"],["The 3 private IPv4 ranges?","10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16"],["Range of one octet?","0–255"]]},
+{id:"mask",ay:1,t:"Subnet masks and CIDR",min:12,
+ why:"Subnetting is asked with pen and paper in interviews, exams and outages. Segmentation, the foundation of OT security, rests entirely on this logic. This is a core skill you don't hand over to AI.",
+ ex:["The mask tells you how many bits of the address are 'network'. /24 = first 24 bits are network = 255.255.255.0.","In the mask, 1s are network bits and 0s are host bits. 255 = 11111111, 0 = 00000000.","The interesting octet is the one that is neither 255 nor 0. E.g. /26 → 255.255.255.192.","Block size rule: 256 − interesting octet. /26 → 256−192 = 64. Networks start at 0, 64, 128, 192.","Table to memorise: 128(/25) 192(/26) 224(/27) 240(/28) 248(/29) 252(/30)."],
+ tryQ:"Which network does 192.168.10.77/26 belong to? (Use the block size.)",tryA:"/26 → block 64. Blocks: 0, 64, 128, 192. 77 falls in 64–127. Network: 192.168.10.64, broadcast: 192.168.10.127.",
+ feyn:"Using the block-size method, write step by step how you find the network address of 10.1.1.200/27.",
+ keys:"/27 → mask 255.255.255.224, block size 256−224=32; blocks 0,32,64,...,192,224; 200 → block 192–223; network 10.1.1.192, broadcast 10.1.1.223.",
+ quiz:[{q:"What is the subnet mask for /27?",o:["255.255.255.240","255.255.255.224","255.255.255.192"],a:1,w:"/27 → 3 network bits in the last octet: 128+64+32 = 224."},
+       {q:"Which CIDR is 255.255.255.240?",o:["/28","/29","/27"],a:0,w:"240 = 11110000 → 24+4 = 28."},
+       {q:"Block size for /26?",o:["32","64","128"],a:1,w:"256 − 192 = 64."},
+       {q:"Mask for 10.0.0.0/8?",o:["255.0.0.0","255.255.0.0","255.255.255.0"],a:0,w:"The first 8 bits are network."}],
+ ai:"Don't ask AI for the answer; ask it to generate random questions and check your method. A subnet calculator website also gives answers: use it to check, not to learn.",
+ prompt:"Ask me a subnetting question (IP/prefix). I'll calculate the network address, broadcast and number of hosts. If I'm wrong, don't give me the right answer; show me with a hint which step I got wrong.",
+ cards:[["Mask for /26?","255.255.255.192 (block 64)"],["Mask for /28?","255.255.255.240 (block 16)"],["Mask for /30?","255.255.255.252 (block 4)"],["Block size formula?","256 − interesting octet"]]},
+{id:"netbc",ay:1,t:"Network and broadcast addresses",min:10,
+ why:"When you see a destination ending in 255 in Wireshark, you need to know instantly that it's a broadcast. That's a reflex; you don't gain it by asking AI.",
+ ex:["Network address: the first address of the block (all host bits 0). Not assigned to a device.","Broadcast address: the last address of the block (all host bits 1). Goes to everyone on that network.","Example: 192.168.1.130/25 → block 128 → network 192.168.1.128, broadcast 192.168.1.255.","In OT, some protocols and discovery tools use broadcast; on a flat network it reaches every device."],
+ tryQ:"Network and broadcast for 172.16.8.45/28?",tryA:"/28 → block 16. 45 falls in 32–47. Network 172.16.8.32, broadcast 172.16.8.47.",
+ feyn:"Why can't the network and broadcast addresses be assigned to devices?",
+ keys:"Network = all host bits 0, the identity of the network; broadcast = all host bits 1, message to everyone; both are special-purpose and can't be used as hosts.",
+ quiz:[{q:"Broadcast address of 192.168.5.10/24?",o:["192.168.5.0","192.168.5.255","192.168.255.255"],a:1,w:"In /24 the last octet is entirely host."},
+       {q:"In the network address, the host bits are…",o:["all 1","all 0","mixed"],a:1,w:"Network = host bits 0."},
+       {q:"Network address of 10.10.10.70/26?",o:["10.10.10.64","10.10.10.0","10.10.10.70"],a:0,w:"Block 64 → 64–127."}],
+ ai:"Automating this in Python (the ipaddress module) is a nice month-4 exercise; AI can write the code, but solve 20 questions by hand first so you can tell whether the code is right.",
+ prompt:"Show me a 10-line example that finds the network and broadcast address with Python's ipaddress module. Then ask me to explain the code line by line and correct my explanation.",
+ cards:[["Definition of network address?","First address of the block, all host bits 0"],["Definition of broadcast address?","Last address of the block, all host bits 1"]]},
+{id:"hosts",ay:1,t:"Host ranges and host counts",min:10,
+ why:"You'll be the one deciding how big a subnet a cell or zone gets. Too big a subnet = needlessly large attack surface.",
+ ex:["Number of hosts = 2^(32 − prefix) − 2 (minus network and broadcast).","First host = network + 1, last host = broadcast − 1.","/30 → 2 hosts: ideal for a link between two routers.","Design rule: pick a subnet as big as you need and as small as possible."],
+ tryQ:"A production cell has 1 PLC, 1 HMI, 3 drives and 1 engineering workstation (+ gateway). Smallest suitable prefix?",tryA:"7 addresses needed. /29 → 6 hosts (not enough). /28 → 14 hosts. Answer: /28.",
+ feyn:"Why is there a −2 in the host count formula? Why is /30 used for router links?",
+ keys:"−2: network and broadcast addresses; /30 = 4 addresses, 2 usable hosts, no waste for point-to-point links.",
+ quiz:[{q:"How many usable hosts in /28?",o:["16","14","30"],a:1,w:"2^4 − 2 = 14."},
+       {q:"How many usable hosts in /23?",o:["254","510","1022"],a:1,w:"2^9 − 2 = 510."},
+       {q:"Last host address of 192.168.1.64/27?",o:["192.168.1.95","192.168.1.94","192.168.1.96"],a:1,w:"Broadcast is .95 → last host .94."}],
+ ai:"AI can turn a large address plan (IP plan table) into a spreadsheet for you. But how many hosts each zone gets is a design decision; that's yours.",
+ prompt:"Suggest 4 zones for a fictional water treatment plant (IT, DMZ, SCADA, PLC). You give the device count for each zone, I'll choose the prefixes; then critique my choices.",
+ cards:[["Host count formula?","2^(32−prefix) − 2"],["How many hosts in /30? Where is it used?","2 hosts; router-to-router links"],["How many hosts in /24?","254"]]},
+{id:"switch",ay:1,t:"Switches: forwarding within a network",min:10,
+ why:"Most OT networks are still large, flat switched networks. Without understanding what a switch knows and doesn't know, you can't argue why segmentation is needed.",
+ ex:["A switch is a Layer 2 (Data Link) device; it looks at MAC addresses, not IPs.","It keeps a MAC address table: which MAC is on which port. It learns the source MAC of incoming frames.","If the destination MAC isn't in the table, it sends the frame out of all ports (flooding). Broadcasts also go to all ports.","Devices on the same switch (same VLAN) reach each other without a router. On a flat OT network, whoever compromises an HMI can reach every PLC."],
+ tryQ:"A switch has just booted and its table is empty. PC-A sends a frame to PC-B. What does the switch do?",tryA:"It records PC-A's MAC with the port it came in on; since it doesn't know PC-B's MAC, it floods the frame out of all other ports. When PC-B replies, it learns PC-B's port too.",
+ feyn:"Explain the difference between a switch and a hub using a courier company analogy.",
+ keys:"A switch learns a MAC table and forwards only to the right port; a hub copies everything to every port; a switch is L2 and doesn't know IP; it floods unknown destinations.",
+ quiz:[{q:"What does a switch base its forwarding decision on?",o:["IP address","MAC address","Port number"],a:1,w:"Layer 2 → MAC."},
+       {q:"If the destination MAC isn't in the table, the switch…",o:["Drops the frame","Sends it out of all ports","Asks the router"],a:1,w:"Unknown unicast flooding."},
+       {q:"Main risk of a flat OT network?",o:["Slowness","Every device can reach every device","Cost"],a:1,w:"A breach at one point can spread across the whole cell."}],
+ ai:"Don't memorise switch commands (show mac address-table etc.); AI or the documentation gives them when needed. The concepts (learning, flooding, broadcast domain) are yours.",
+ prompt:"Give me a 4-frame scenario in which a switch fills its MAC table step by step. At each step, I'll write the table's current state and you check it.",
+ cards:[["Which layer does a switch work at?","Layer 2 – MAC addresses"],["What is unknown unicast flooding?","Sending to all ports when the destination MAC is unknown"],["Risk of a flat network?","One compromised device gives access to the whole network"]]},
+{id:"router",ay:1,t:"Routers and the default gateway",min:10,
+ why:"The answer to 'why doesn't this packet reach the other side?' is usually the gateway or a route. Even describing the topology to an AI during an outage requires you to understand it first.",
+ ex:["A router is a Layer 3 device; it connects different networks and looks at IPs.","A computer first checks whether the destination is in its own subnet (using the mask).","If it's on the same network it sends directly; if not, it sends the packet to the default gateway (the router's IP on that network).","The router consults its routing table and forwards the packet out the right interface. In OT a firewall usually sits at this point: traffic between networks is controlled here."],
+ tryQ:"PC: 192.168.1.10/24, gateway 192.168.1.1. Destination 192.168.2.5. Where does the packet go?",tryA:"192.168.2.5 is not in its own network (192.168.1.0/24) → the packet goes to the default gateway 192.168.1.1, and the router forwards it to the 192.168.2.0 network.",
+ feyn:"How does a computer decide 'should I send this packet to the gateway or directly'?",
+ keys:"Compare own IP + mask with the destination to see if it's on the same network; if yes, send directly (MAC found via ARP), if not, to the default gateway; the router forwards using its routing table.",
+ quiz:[{q:"Which layer is a router?",o:["Layer 2","Layer 3","Layer 4"],a:1,w:"Network layer, IP."},
+       {q:"What is the default gateway?",o:["A DNS server on the internet","The router address on our own network","The switch's MAC"],a:1,w:"The gateway is always inside your own subnet."},
+       {q:"10.0.0.5/24 → destination 10.0.0.200. Is the gateway used?",o:["Yes","No"],a:1,w:"Same /24; it goes directly."}],
+ ai:"You can paste a routing table output into AI and have it explained (only if it's not company data!). But interpret it yourself first, then compare.",
+ prompt:"Give me a fictional 'route print' / 'ip route' output and ask me about 3 destination IPs. For each, I'll say which gateway the packet goes to.",
+ cards:[["What does a router do?","Forwards packets between different networks by IP (L3)"],["When is the default gateway used?","When the destination is not in your own subnet"],["What usually sits between networks in OT?","A firewall"]]},
+{id:"arp",ay:1,t:"ARP: from IP to MAC",min:8,
+ why:"ARP has no authentication; ARP spoofing to get in the middle is a classic OT risk. Recognising an ARP storm in Wireshark takes your own eye.",
+ ex:["To send a frame to an IP on the same network you need its MAC. ARP finds it.","The question 'who has 192.168.1.20?' goes out as a broadcast; the owner replies with its MAC.","If the destination is on another network, the computer uses ARP to find the gateway's MAC.","ARP replies are not verified → traffic can be redirected with fake replies (ARP spoofing)."],
+ tryQ:"PC 192.168.1.10 pings 8.8.8.8 on the internet. Whose MAC does it ask for with ARP?",tryA:"The gateway's (e.g. 192.168.1.1). Since the destination is on another network, the frame goes to the gateway.",
+ feyn:"Why is ARP spoofing possible? Write one sentence on the cause and one on the consequence in OT.",
+ keys:"ARP replies are accepted without authentication; the attacker announces their MAC as the gateway/PLC IP; traffic flows to them, Modbus commands can be read/modified.",
+ quiz:[{q:"How is an ARP request sent?",o:["Unicast","Broadcast","Multicast"],a:1,w:"It's asked to everyone because the owner is unknown."},
+       {q:"For a destination on a remote network, whose MAC does ARP ask for?",o:["The destination's","The gateway's","The DNS server's"],a:1,w:"The frame goes to the gateway first."}],
+ ai:"AI can explain ARP attack tools; your focus is defence: monitoring ARP (abnormal ARP volume, two MACs for the same IP) and segmentation.",
+ prompt:"Explain, from a defensive perspective only, the signs of ARP spoofing in Wireshark. Then ask me about 3 signs and I'll explain them.",
+ cards:[["What does ARP do?","Finds the MAC address for an IP address (on the local network)"],["Why is ARP spoofing possible?","ARP replies are not authenticated"]]},
+{id:"dns",ay:1,t:"DNS",min:8,
+ why:"Reading DNS queries shows who a device is trying to talk to. In OT, an unexpected DNS query is a red flag.",
+ ex:["DNS translates names to IPs: example.com → 203.0.113.10.","It usually uses UDP 53 (TCP 53 for large responses).","A computer first checks its cache, then asks the configured DNS server.","OT devices mostly talk by IP; if an internet DNS query leaves a PLC cell, investigate."],
+ tryQ:"An HMI sends a query for 'update.unknown-vendor.xyz' every hour. What should your first thought be?",tryA:"Unexpected outbound communication: an update service or malware? Check the asset inventory and vendor documentation, and whether outbound traffic is blocked at the firewall.",
+ feyn:"What would happen without DNS? Why does OT need DNS less?",
+ keys:"You'd have to memorise IPs instead of names; OT devices talk via fixed IPs and their outbound access should be restricted.",
+ quiz:[{q:"Default DNS port?",o:["UDP 53","TCP 80","UDP 161"],a:0,w:"53."},
+       {q:"A PLC in an OT network sending DNS queries to the internet…",o:["is normal","should be investigated"],a:1,w:"Unexpected outbound communication."}],
+ ai:"Don't memorise DNS record types (A, AAAA, CNAME, MX, PTR); ask AI when you need them. Telling normal from abnormal queries is your judgement.",
+ prompt:"Generate a fictional 10-line DNS log (from an OT network). Hide 1–2 suspicious queries in it without telling me which; I'll find them.",
+ cards:[["What does DNS do?","Translates names to IP addresses"],["DNS port?","UDP/TCP 53"]]},
+{id:"tcpudp",ay:1,t:"TCP, UDP and ports",min:10,
+ why:"A firewall rule = 'who, to whom, which port'. Looking at OT traffic without knowing the industrial ports is like counting cars without number plates.",
+ ex:["TCP: connection-oriented, ordered, retransmits lost packets. When reliability is needed.","UDP: connectionless, fast, no guarantees. DNS, video, some industrial protocols.","A port identifies a service on a device: IP = building, port = flat number.","OT ports: Modbus TCP 502, S7comm 102, DNP3 20000, OPC UA 4840, EtherNet/IP 44818."],
+ tryQ:"In Wireshark you see 10.1.1.50:51234 → 10.1.1.10:502. Who is the client, who is the server, which protocol?",tryA:"10.1.1.50 is the client (random high port), 10.1.1.10 is the server, port 502 → Modbus TCP. 10.1.1.10 is probably a PLC.",
+ feyn:"When is TCP chosen and when UDP? Explain with an OT example for each.",
+ keys:"TCP when reliability/order is needed (Modbus TCP commands), UDP when speed/low latency is needed (DNS, some I/O or monitoring); the port identifies the service.",
+ quiz:[{q:"Modbus TCP port?",o:["102","502","4840"],a:1,w:"502."},
+       {q:"Default OPC UA port?",o:["4840","20000","443"],a:0,w:"4840."},
+       {q:"Which retransmits lost packets?",o:["UDP","TCP"],a:1,w:"TCP is reliable."}],
+ ai:"Don't memorise the whole port list; know the 5 main OT ports and look up the rest with AI or the IANA list.",
+ prompt:"Give me 8 lines of 'source IP:port → destination IP:port' (OT network). For each, I'll name the protocol and the client; you correct me.",
+ cards:[["Modbus TCP port?","502"],["S7comm port?","102"],["DNP3 port?","20000"],["OPC UA port?","4840"],["TCP vs UDP in one sentence?","TCP is reliable/connection-oriented, UDP is fast/connectionless"]]},
+{id:"sema",ay:1,t:"Month deliverable: network diagram",min:15,
+ why:"The month 1 deliverable in the plan. A tool can draw the diagram; deciding which box sits where with which IP is the learning itself.",
+ ex:["2 computers + 1 switch + 1 router + an internet cloud.","Write the IP/prefix on every device, and the gateway on the computers.","The router has two interfaces: inside (e.g. 192.168.1.1/24) and outside.","Draw it on paper and take a photo; for a digital drawing you can use draw.io."],
+ tryQ:"If in your diagram PC1 is 192.168.1.10/24 and PC2 is 192.168.2.10/24, can they reach each other even though they're on the same switch?",tryA:"Not directly: they're in different subnets. They can via the router (if each has the correct gateway).",
+ feyn:"Explain your diagram in 5 sentences to someone who knows nothing about networking.",
+ keys:"Devices, IPs, within the same network directly via the switch; to another network via the router (gateway); each router interface is on a different network.",
+ quiz:[{q:"How many IP addresses can a router have?",o:["Only 1","1 per interface"],a:1,w:"Each interface is on a separate network."}],
+ ai:"You can show AI a photo of your diagram and ask 'any mistakes?'. Run the checklist yourself first: does every device have an IP, are the gateways the router's inside IP?",
+ prompt:"I'll describe my network diagram. Help me find the mistakes only by asking questions (e.g. 'which network is PC2's gateway in?'). Don't point out the mistake directly.",
+ cards:[["Which network must the gateway be in?","The device's own subnet"]]},
+{id:"handshake",ay:2,t:"The TCP three-way handshake",min:10,
+ why:"In Wireshark analysis, these packets are the start and end of every connection. Telling a scan from a normal connection starts here.",
+ ex:["1) The client sends SYN. 2) The server replies SYN-ACK. 3) The client confirms with ACK.","Closing: FIN/ACK; abrupt termination: RST.","SYN to a closed port → RST comes back. SYNs to many targets without completed connections → sign of a scan.","Wireshark filter: tcp.flags.syn==1 && tcp.flags.ack==0 (connection starts only)."],
+ tryQ:"One IP sends SYN to 200 different ports in 2 seconds and most get RST back. What is this?",tryA:"A port scan. Very dangerous in OT: some older PLCs can crash during a scan.",
+ feyn:"Explain SYN, SYN-ACK, ACK with a phone call analogy.",
+ keys:"SYN: calling/hello; SYN-ACK: I hear you, can you hear me; ACK: I hear you, let's start; RST: hang up; scan: many incomplete SYNs.",
+ quiz:[{q:"Second packet of the handshake?",o:["SYN","SYN-ACK","ACK"],a:1,w:"The server's reply."},
+       {q:"What comes back when SYN is sent to a closed port?",o:["SYN-ACK","RST","Nothing ever"],a:1,w:"Usually RST (a firewall may stay silent)."}],
+ ai:"AI writes Wireshark filter syntax quickly. Your job: look at the output and decide 'is this normal?'.",
+ prompt:"Suggest 3 filters that let me tell a SYN scan from a normal TCP connection in Wireshark. Let me guess what each filter shows first.",
+ cards:[["Three-way handshake order?","SYN → SYN-ACK → ACK"],["What does RST mean?","Abort the connection / port closed"],["Sign of a port scan?","SYNs to many ports, connections not completed"]]},
+{id:"vlan",ay:2,t:"VLANs and the first step of segmentation",min:10,
+ why:"The network counterpart of the zone/conduit idea in IEC 62443 is VLANs + firewalls. If you can't defend this in your own words, you can't draw an architecture.",
+ ex:["A VLAN splits one physical switch into several logical switches.","Different VLANs don't see each other directly; a router/L3 switch/firewall is needed between them.","A trunk port carries several VLANs; the 802.1Q tag shows the VLAN number.","OT example: VLAN 10 office, VLAN 20 SCADA, VLAN 30 PLC. Traffic between them is limited by firewall rules."],
+ tryQ:"The HMI in VLAN 20 must reach the PLC in VLAN 30 over Modbus, but the office (VLAN 10) must not. What's the rule?",tryA:"On the firewall: VLAN20 HMI IP → VLAN30 PLC IP, TCP 502 ALLOW; VLAN10 → VLAN30 everything DENY (default deny).",
+ feyn:"Does a VLAN provide security on its own? Why is a firewall also needed?",
+ keys:"A VLAN only separates; if routing is opened between them, anything can pass; the firewall limits which traffic passes with rules; default deny.",
+ quiz:[{q:"What is needed for communication between different VLANs?",o:["A hub","A router/L3/firewall","A longer cable"],a:1,w:"An L3 device."},
+       {q:"What does 802.1Q carry?",o:["The VLAN tag","The MAC table","A DNS record"],a:0,w:"The VLAN tag on a trunk."}],
+ ai:"Having AI write a switch VLAN configuration is AI work. Which device goes in which zone and what passes through the conduit — that design is yours.",
+ prompt:"I'm going to make a VLAN plan for a water tank system (level sensor, pump, PLC, HMI, engineering PC). Wait for my plan first, then critique it using IEC 62443 zone/conduit thinking.",
+ cards:[["What is a VLAN?","Splitting a switch into logical networks"],["Is a VLAN enough for security?","No; firewall rules are needed between them"],["Trunk port?","Carries several VLANs with 802.1Q tags"]]},
+{id:"wireshark",ay:2,t:"First look at Wireshark",min:12,
+ why:"This month's deliverable is an analysis report. AI can interpret a screenshot, but in an interview you'll be asked to share your screen and explain it yourself.",
+ ex:["A capture filter limits what is captured; a display filter only filters what is shown.","Basic display filters: ip.addr==10.0.0.5 · tcp.port==502 · dns · arp · http.","Right-click a packet → Follow → TCP Stream: the whole conversation.","Statistics → Conversations: who talked to whom and how much — ideal for a first look.","Only inspect your own traffic or permitted sample PCAPs."],
+ tryQ:"Display filter to show only Modbus traffic?",tryA:"tcp.port==502 (or, if the protocol is dissected: modbus / mbtcp).",
+ feyn:"When you open a PCAP file, what are your first 3 steps, and why in that order?",
+ keys:"Statistics/Conversations for the big picture; Protocol Hierarchy for which protocols; then filter the interesting conversation + Follow Stream.",
+ quiz:[{q:"Which filter only affects what is displayed?",o:["Capture filter","Display filter"],a:1,w:"Display filter."},
+       {q:"To see an entire conversation?",o:["Follow TCP Stream","Export","Coloring rules"],a:0,w:"Follow → TCP Stream."}],
+ ai:"Have AI write filters and summarise a PCAP (your own lab traffic!). Write the 'Observations' part of your report yourself: an observation written by AI is not your observation.",
+ prompt:"I captured 5 minutes of traffic on my home network in Wireshark. Give me a 5-step analysis checklist; at each step I'll write what I found, and you dig deeper with questions.",
+ cards:[["Capture vs display filter?","Capture limits what is recorded, display limits what is shown"],["Modbus display filter?","tcp.port==502"],["Menu for the big picture?","Statistics → Conversations"]]},
+{id:"katman",ay:2,t:"Packet layers: reading a packet in Wireshark",min:10,
+ why:"Every line in Wireshark's middle pane is a layer. Without knowing which information lives in which layer, you can't answer 'is the problem in the network or the application?'.",
+ ex:["A packet is like nested envelopes (encapsulation): application data → TCP/UDP → IP → Ethernet.","Top to bottom in the details pane: Frame (capture info) → Ethernet II (MAC) → Internet Protocol (IP, TTL) → TCP/UDP (ports, flags) → application (DNS, HTTP, Modbus).","MAC addresses change at every router; IP addresses stay the same end to end (without NAT).","Click a field and its bytes are highlighted below. Right-click → Apply as Filter to filter on that field."],
+ tryQ:"In a Modbus packet, the destination MAC is the router's MAC and the destination IP is the PLC's IP. What does that mean?",tryA:"The PLC is not on the sender's network: the frame goes to the gateway (router) first, and is routed to the PLC's network with the IP destination unchanged.",
+ feyn:"Explain a packet's layers with a letter–envelope–parcel box analogy. Which information is in which envelope?",
+ keys:"Ethernet=MAC (local delivery, changes every hop); IP=source/destination address (end to end); TCP/UDP=port (which service); application=content; encapsulation.",
+ quiz:[{q:"Which line shows MAC addresses?",o:["Ethernet II","Internet Protocol","TCP"],a:0,w:"Layer 2."},
+       {q:"Which header contains the TTL field?",o:["TCP","IP","Ethernet"],a:1,w:"The IP header; decremented by 1 at each router."},
+       {q:"What changes when a packet passes through a router?",o:["IP addresses","MAC addresses","Port numbers"],a:1,w:"Local delivery info (MAC) is renewed every hop."}],
+ ai:"Asking AI what a field means (e.g. 'IP flags: Don't fragment') saves time. But make walking a packet layer by layer yourself a habit; you'll do this in a screen-share interview.",
+ prompt:"I'll describe a DNS packet's details pane in Wireshark layer by layer. At each layer, correct what I get right or miss; ask about the gaps as questions.",
+ cards:[["Encapsulation order (outside in)?","Ethernet → IP → TCP/UDP → application"],["What changes through a router?","MAC addresses (IP stays the same)"],["Where is TTL and what is it for?","In the IP header; decremented at each router, prevents loops"]]},
+{id:"dnspkt",ay:2,t:"Reading a DNS query at packet level",min:10,
+ why:"A month-2 task in the plan: an annotated note on a DNS query. Matching a query–response pair with your own eyes is the first step of log analysis.",
+ ex:["The client sends a query from a random high port to port 53 of the DNS server.","The response comes back with the same Transaction ID; Wireshark pairs them.","The response's Answers section shows the record type (A = IPv4, AAAA = IPv6), the IP and the TTL (cache lifetime).","Useful filters: dns · dns.flags.response==0 (queries only) · dns.qry.name contains \"example\"."],
+ tryQ:"There's a query with a Transaction ID but no response. Three possible reasons?",tryA:"The DNS server is unreachable (firewall/route), the server doesn't answer, or the capture missed the response (wrong interface). You'll then see retries.",
+ feyn:"When you type a site name in your browser, which packets appear on the DNS side? Explain using source/destination ports and the Transaction ID.",
+ keys:"Query: client high port → server 53, UDP; matched by Transaction ID; response contains an A/AAAA record, IP, TTL; cache checked first.",
+ quiz:[{q:"Field that pairs a query with its response?",o:["TTL","Transaction ID","Checksum"],a:1,w:"Same ID."},
+       {q:"Filter that shows only DNS queries?",o:["dns.flags.response==0","dns.flags.response==1","udp.port==80"],a:0,w:"0 = query, 1 = response."},
+       {q:"What does an A record return?",o:["An IPv6 address","An IPv4 address","A mail server"],a:1,w:"AAAA is IPv6, MX is mail."}],
+ ai:"You can have AI explain the fields in your screenshot, but the 'what I saw, what it means' sentences in your note should be yours. Only use your own traffic.",
+ prompt:"I'll describe a DNS query–response pair I captured on my own computer (I'll change the domain name). Read my note and ask about the fields I left out as questions.",
+ cards:[["How are DNS query and response paired?","Same Transaction ID"],["dns.flags.response==0?","Queries only"],["TTL in a DNS response?","How long the record is cached (seconds)"]]},
+{id:"https",ay:2,t:"What is visible in HTTP and HTTPS traffic?",min:10,
+ why:"You don't need to see the contents of encrypted traffic; headers, endpoints and flow information are analysis too. Knowing what is and isn't visible is the foundation of monitoring design.",
+ ex:["HTTP is plain text: with the http.request filter the method (GET/POST), Host and URL are clearly readable.","In HTTPS the content is encrypted with TLS: the URL path, form data and response are not visible.","Still visible: IPs, port 443, packet sizes and timing, and usually the server name (SNI) in the TLS ClientHello.","Filters: http.request · tls.handshake.type==1 (ClientHello) · tls.handshake.extensions_server_name.","OT connection: many industrial protocols such as Modbus TCP and older S7 are unencrypted like HTTP; commands are readable on the wire."],
+ tryQ:"In HTTPS traffic you see an engineering PC send 2 GB to an unknown server at 03:00. You can't see the content. What can you say?",tryA:"Suspicious even without content: unusual hour, large outbound data, unknown destination (check via SNI/IP). Possible data exfiltration should be investigated; metadata alone is enough for an alert.",
+ feyn:"Explain what HTTPS hides and what it can't hide, from a security analyst's point of view.",
+ keys:"Hides: content, URL path, form/response; can't hide: IP/port, timing, size, usually SNI; metadata analysis; most OT protocols are unencrypted.",
+ quiz:[{q:"What is usually visible in HTTPS?",o:["Form contents","The server name (SNI)","The URL path"],a:1,w:"SNI in the ClientHello is usually in the clear."},
+       {q:"Filter that shows HTTP requests?",o:["http.request","tls","tcp.flags.syn==1"],a:0,w:"Method, Host and URI are visible."},
+       {q:"Modbus TCP is by default…",o:["Encrypted","Unencrypted"],a:1,w:"It has no authentication and no encryption."}],
+ ai:"You can leave details like TLS versions and cipher suites to AI. The judgement 'is this metadata suspicious?' is your job.",
+ prompt:"Give me 5 fictional connection summaries with encrypted content (time, source, destination SNI, size). I'll say which are suspicious and why; challenge me with questions.",
+ cards:[["What can't HTTPS hide?","IP/port, timing, size, usually SNI"],["TLS ClientHello filter?","tls.handshake.type==1"],["Does Modbus TCP have encryption?","No, and no authentication either"]]},
+{id:"baseline",ay:2,t:"Profiling normal traffic (baseline)",min:12,
+ why:"To secure a network you need to observe what is normal on it. Every OT monitoring product is built on this idea; AI can only find the abnormal if you define the normal.",
+ ex:["OT traffic is far more predictable than IT: the same devices, the same ports, regular intervals (e.g. the HMI reads the PLC every second).","Baseline: who talks to whom, with which protocol, how often, how much data?","In Wireshark: Statistics → Conversations, Endpoints, Protocol Hierarchy, I/O Graphs.","Abnormal examples: a new device, a new port, internet egress, write commands to a PLC outside maintenance hours, a scan."],
+ tryQ:"Baseline: HMI (10.0.20.5) → PLC (10.0.30.10) TCP 502, one read per second. Today there are also write commands from 10.0.10.44 → 10.0.30.10 TCP 502. What do you think?",tryA:"10.0.10.x is the office network; Modbus writes to the PLC from the office aren't in the baseline. Either a segmentation gap or unauthorised access. First check the source device and the maintenance log, and review the firewall rule.",
+ feyn:"Why can anomaly detection be easier in OT than in IT? Explain with an example.",
+ keys:"OT traffic is repetitive and deterministic; fixed devices/ports/intervals; deviations (new device, new port, write, external connection) stand out; the baseline must be documented first.",
+ quiz:[{q:"Wireshark menu for 'who talks to whom'?",o:["Statistics → Conversations","Edit → Preferences","View → Zoom"],a:0,w:"Conversations and Endpoints."},
+       {q:"Which is a typical anomaly sign in OT?",o:["The HMI reading the PLC every second","A write command to a PLC outside maintenance"],a:1,w:"Regular reads are normal, unexpected writes are not."}],
+ ai:"Have AI generate synthetic 'normal' and 'abnormal' traffic tables and test yourself. Don't use real traffic from your workplace.",
+ prompt:"Generate a 10-row 'normal' Modbus/DNS/HTTP connection table for a fictional water treatment plant. Then give me a second table with 2 anomalies added; I'll find them.",
+ cards:[["What is a baseline?","The normal traffic profile of a network: who, with whom, which protocol, how often"],["Why is OT traffic predictable?","Fixed devices, fixed ports, periodic polling"],["3 Wireshark tools for a baseline?","Conversations, Endpoints, Protocol Hierarchy (+ I/O Graph)"]]},
+{id:"readme",ay:2,t:"Month deliverable: GitHub repository and README",min:15,
+ why:"What an employer sees: how you think. AI can write the README skeleton; if the 'Observations' and 'What I learned' parts aren't yours, it's not a portfolio, it's a copy.",
+ ex:["Repository name: network-traffic-analysis. Contents: README, network topology, analysis note, screenshots, filters used.","README sections: Purpose · Architecture · Setup · Observations · Security considerations · Results and next steps.","Screenshots must not contain company IPs, device names or user names. Home/lab traffic only.","A PCAP file can contain personal data: don't put it in the repository or add it to .gitignore; if needed, include only a small filtered sample."],
+ tryQ:"Your screenshot shows your work laptop's hostname and the company DNS server. What do you do?",tryA:"I don't use that screenshot. I recapture on my home computer or use lab traffic entirely. A clean source is preferred over blurring.",
+ feyn:"Write 3 sentences on the TCP handshake for the 'Observations' section: what you saw, why it matters, what it means in OT.",
+ keys:"Concrete observation (SYN, SYN-ACK, ACK packet numbers/timing), meaning (connection setup, RTT), OT link (incomplete SYNs = scan, risk for older PLCs).",
+ quiz:[{q:"Section that must be in a README?",o:["Personal hobbies","Purpose and setup","Company network diagram"],a:1,w:"The recommended sections."},
+       {q:"Before putting a PCAP file in a repository?",o:["Nothing","Check it for personal/company data","Compressing it is enough"],a:1,w:"Check for secret/data leaks."}],
+ ai:"README skeleton, Markdown layout and an English/German summary are AI work. Observations, results and 'what I'd improve' are yours.",
+ prompt:"Create a README skeleton for the network-traffic-analysis repository (Purpose, Architecture, Setup, Observations, Security considerations, Results). Leave Observations and Results empty and write 3 questions I should ask myself for each.",
+ cards:[["The 6 README sections?","Purpose, Architecture, Setup, Observations, Security considerations, Results/next steps"],["What must never be in a portfolio?","Company IPs, logs, code, screenshots, credentials"]]}
+];
+const MONTHS_EN=[
+{n:1,t:"A solid start in networking",out:"One-page TCP/IP glossary + network diagram",ai:"Translating the glossary into English/German, a clean drawing of the diagram",
+ k:[["s","Explain IP, subnet mask, gateway and DNS in your own words"],["s","Write the difference between TCP and UDP with two examples"],["ai","Start a basic networking course at Cisco Networking Academy"],["u","Draw a network diagram with 2 computers + a router"]]},
+{n:2,t:"Network analysis with Wireshark",out:"README + 3 annotated screenshots + 1 analysis report",ai:"Filter syntax, README skeleton, proofreading",
+ k:[["ai","Install Wireshark; inspect only your own traffic or permitted PCAPs"],["s","Filter DNS, TCP, HTTP/HTTPS and explain the role of the packets"],["s","Write an annotated note on the TCP handshake and a DNS query"],["u","Create the network-traffic-analysis repository on GitHub and write the README"]]},
+{n:3,t:"Linux, Windows, virtualisation",out:"Linux command notes + an example log explanation",ai:"Command syntax, man page summaries",
+ k:[["ai","Set up a Linux VM; take and restore a snapshot"],["ai","Try pwd, ls, cd, cat, grep, chmod, ps, ss"],["s","Users, groups, file permissions, services"],["s","Read a test log and report what happened"]]},
+{n:4,t:"Python and Git basics",out:"Python mini-project + sample output + README + test",ai:"Code skeletons, explaining error messages, generating synthetic logs",
+ k:[["s","Review file, list, dict, CSV and JSON handling"],["u","Write a script that counts events in a made-up log"],["ai","Use Git commit, branch, PR, .gitignore"],["u","Document the code and how to run it on GitHub"]]},
+{n:5,t:"PLC / SCADA concepts",out:"Water tank process diagram + IT/OT comparison",ai:"Glossary, diagramming tools",
+ k:[["s","PLC, HMI, SCADA, sensor, actuator, engineering workstation"],["s","The PLC scan cycle (read–execute–write)"],["u","Draw a water tank scenario: sensor, pump, PLC, HMI"],["s","The availability/security/safety difference between IT and OT"]]},
+{n:6,t:"Industrial communication",out:"Comparison table + communication diagram",ai:"Table formatting, summarising sources (verify!)",
+ k:[["s","Modbus TCP: client/server, registers, function codes"],["s","OPC UA: purpose of secure sessions and certificates"],["ai","Learn where PROFINET fits at a conceptual level"],["u","Modbus / OPC UA / PROFINET comparison table"]]},
+{n:7,t:"Virtual PLC lab",out:"Isolated lab topology + working simulation + setup notes",ai:"Debugging setup errors",
+ k:[["ai","Read the OpenPLC docs and check the requirements"],["u","Build a PLC simulation on an isolated virtual network"],["s","Document the water tank/conveyor control logic"],["u","Create the virtual-plc-security-lab repository"]]},
+{n:8,t:"Interpreting OT traffic",out:"Lab analysis documented with 5–8 screenshots",ai:"Explaining packet fields",
+ k:[["s","Inspect the Modbus traffic in your own lab with Wireshark"],["u","Tabulate read/write examples at packet level"],["s","Research the protocol's security limitations"],["u","Risk note: segmentation, access control, monitoring"]]},
+{n:9,t:"IEC 62443 and OT network architecture",out:"Industrial Network Architecture diagram + checklist",ai:"Standard summaries (verify against official sources)",
+ k:[["s","Operator, integrator and manufacturer roles in IEC 62443"],["s","Zone/conduit, defence-in-depth, industrial DMZ"],["u","Fictional plant: IT, DMZ, SCADA, PLC network diagram"],["s","At least 4 protective controls for remote maintenance"]]},
+{n:10,t:"Risk analysis and detection",out:"Risk Assessment v1 + 2 defensive scenarios",ai:"Table templates, listing MITRE techniques",
+ k:[["u","Asset inventory for the virtual plant"],["s","Likelihood, impact, control and residual risk for 5 risks"],["ai","Pick 2 defensive scenarios from MITRE ATT&CK for ICS"],["s","A monitoring indicator and protective recommendation for each scenario"]]},
+{n:11,t:"Finishing the GitHub portfolio",out:"2 finished repositories + 1 architecture/risk report",ai:"README layout, secret scanning",
+ k:[["ai","Add purpose, architecture, setup, results to the READMEs"],["s","Check for leaks of secrets/company data"],["u","Follow the setup from scratch to test reproducibility"],["u","OT/ICS introduction on your GitHub profile"]]},
+{n:12,t:"CV, English, review",out:"CV + profile + portfolio + year-2 goal",ai:"Polishing German/English text",
+ k:[["s","Only list technologies you've actually used on your CV"],["ai","A 2–3 sentence German and English description for each project"],["s","Answer 5 interview questions on segmentation, PLC/SCADA, Modbus"],["s","Choose your year-2 focus: network / monitoring / architecture"]]}
+];
+const PROMPTS_EN=[
+["Socratic tutor","Topic: [TOPIC]. Don't give me the answer. Lead me to the right understanding only by asking questions. Ask one question at a time and wait for my answer. After 5 questions, rate my level from 1 to 5."],
+["Critique my explanation (Feynman)","Below is my own explanation of [TOPIC]. List what's correct, what's missing and what's wrong separately. For the missing parts, don't give the answer; give a hint.\n\nMy explanation: ..."],
+["Stuck: hints only","I'm stuck on this question: [QUESTION]. My attempt: [ATTEMPT]. Don't tell me the answer. Show me at which step I went wrong and give me one hint for the next step."],
+["Test me","Prepare a mixed 5-question test on [TOPIC] (2 multiple choice, 2 short answer, 1 scenario). Ask the questions one by one, wait for my answer, and tell me my weak points at the end."],
+["Lab partner","I'm doing [TOOL/STEP] in my own isolated lab and getting this error: [ERROR TEXT]. First ask me about 3 things I should check; let's proceed based on my answers. If you give me a command, explain what it does."],
+["Verification","Which official source can I use to verify the information you just gave me (NIST, IEC, Wireshark docs, vendor documentation)? Clearly flag the parts you're unsure about."],
+["Technical language (DE/EN)","Write this technical explanation first in English, then in simple German (B1). List the 5 most important terms you used with their translation:\n\n..."]
+];
+
+/* ---------- LANGUAGE ---------- */
+const ORDER=["ip","mask","netbc","hosts","switch","router","arp","dns","tcpudp","sema","wireshark","katman","handshake","dnspkt","https","baseline","vlan","readme"];
+[LESSONS_TR,LESSONS_EN].forEach(a=>a.sort((x,y)=>ORDER.indexOf(x.id)-ORDER.indexOf(y.id)));
+const DATA={tr:{L:LESSONS_TR,M:MONTHS_TR,P:PROMPTS_TR},en:{L:LESSONS_EN,M:MONTHS_EN,P:PROMPTS_EN}};
+const UI={
+en:{app:"OT Pocket Study",syncLocal:"Saved on this device",syncCloud:"Saved on all devices",syncLoad:"Loading…",
+ tabs:["Today","Plan","Subnet","Review","AI"],days:["Mo","Tu","We","Th","Fr","Sa","Su"],
+ week:"This week · goal 5 hours",studied:"hours studied",streak:"day streak",lab:"+30 min lab / course",labHint:"Log course, lab or GitHub work here too.",toastLab:"30 minutes added",
+ todayL:(m,a)=>`Today's lesson · ${m} minutes · month ${a}`,start:"Start lesson",half:"In progress",doneAllT:"All lessons done",doneAllP:"You've finished every lesson available so far. Move on to the tasks in the Plan tab.",
+ tiredT:"Too tired?",tiredP:"A 5-minute review instead of a lesson keeps your streak alive. You can do it lying on the sofa.",rev5:n=>`5-min review · ${n} cards`,sub5:"5 subnet questions",
+ all:"All lessons",meta:(a,m)=>`month ${a} · ${m} min`,done:"Done",inprog:"In progress",
+ back:"← Back",whyT:"Why should you learn this yourself?",s1:"Explain · 3 min",listen:"Listen",s2:"Try it yourself · 2 min",tryHint:"Solve it in your head or on paper first, then look.",reveal:"Show answer",
+ s3:"In your own words · 3 min",notePh:"Write in your own words. No copy-paste; the point is to see that you understand.",save:"Save",askAI:"Have the AI tutor check it",copyAI:"Copy AI check prompt",
+ copyAIHint:"Copy it and paste into your own AI app (ChatGPT, Claude, etc.): it scores your explanation and gives hints for what's missing.",
+ s4:"Mini quiz · 2 min",s5:"How to use AI here",promptL:"Ready-made prompt (paste into ChatGPT/Claude):",copy:"Copy",finish:m=>`Finish lesson (+${m} min)`,completed:d=>`Completed · ${d}`,undo:"Mark as not completed",
+ right:"Correct. ",wrong:"Wrong. ",toastNote:"Note saved",more:"Write at least a few sentences first",thinking:"Thinking…",aiNo:"Permission for the AI check was not granted.",aiFail:"No answer right now, try again in a moment.",
+ toastDone:n=>`Lesson done, streak: ${n} days`,
+ planT:"12-month roadmap",planP:(d,t)=>`12 months · 5 hours a week · ${d}/${t} tasks done.`,tags:{s:"Learn it yourself",ai:"AI-assisted",u:"Build / evidence"},
+ legend:{s:"Learn it yourself: AI can't replace this",ai:"AI-assisted: speed up, then verify",u:"Build / evidence: portfolio output"},out:"Month deliverable:",aiOut:"What you can leave to AI:",
+ bkT:"Move your progress to another device",bkP:"Progress is stored in this device's browser. When switching phones or moving to a computer: copy your backup code here, open the same app on the other device and paste the code.",
+ bkCopy:"Copy backup code",bkPh:"Paste your backup code here",bkLoad:"Restore",loaded:"Progress restored",bad:"Invalid code",
+ drT:"Subnet practice",drP:"You won't have a calculator in an exam or an outage. Use the block-size method: 256 − interesting octet.",drL:"Calculate for this address",
+ fields:["Subnet mask","Network address","Broadcast","First host","Last host","Number of hosts"],check:"Check",newQ:"New question",sol:"Show solution",solShown:"Solution shown; this question doesn't count.",
+ allOk:"All correct. Press Enter again for a new question.",fix:"Check the red fields. Hint: block size = 2^(32−prefix). Use 'Show solution' for the answer.",tot:(o,n,d)=>`Total: ${o}/${n} fully correct · ${d} questions today`,
+ rvT:"Review",rvEmpty:"No cards due today. New cards come from lessons you finish.",goL:"Go to today's lesson",rvP:n=>`Cards you know come back less often, cards you miss come back tomorrow. ${n} cards left.`,
+ tap:"Tap to show the answer",no:"Didn't know",yes:"Knew it",show:"Show answer",toast5:"5 minutes added, streak kept",
+ copied:"Copied",copyBox:"Select the text and copy it",close:"Close",
+ chatT:"Socratic tutor",chatP:"Type a topic; instead of answers it will ask you questions.",chatPh:"E.g. I don't get the default gateway",send:"Send",reset:"Reset",
+ tank:p=>`Weekly goal ${p}% full`,lang:"TR",langName:"Türkçe"},
+tr:{app:"OT Cep Dersi",syncLocal:"Bu cihazda kayıtlı",syncCloud:"Tüm cihazlarda kayıtlı",syncLoad:"Yükleniyor…",
+ tabs:["Bugün","Plan","Subnet","Tekrar","AI ile"],days:["Pt","Sa","Ça","Pe","Cu","Ct","Pz"],
+ week:"Bu hafta · hedef 5 saat",studied:"saat çalışıldı",streak:"gün seri",lab:"+30 dk lab / kurs",labHint:"Kurs, lab veya GitHub çalışmasını da buraya ekle.",toastLab:"30 dakika eklendi",
+ todayL:(m,a)=>`Bugünün dersi · ${m} dakika · ${a}. ay`,start:"Derse başla",half:"Yarım kaldı",doneAllT:"Hazır dersler bitti",doneAllP:"Şimdiye kadar hazırlanan tüm dersleri tamamladın. Plan sekmesindeki görevlere geç.",
+ tiredT:"Çok yorgun musun?",tiredP:"Ders yerine 5 dakikalık tekrar da seriyi korur. Kanepede yatarken yapılabilir.",rev5:n=>`5 dk tekrar · ${n} kart`,sub5:"5 subnet sorusu",
+ all:"Tüm dersler",meta:(a,m)=>`${a}. ay · ${m} dk`,done:"Tamam",inprog:"Devam ediyor",
+ back:"← Geri",whyT:"Neden bunu sen öğrenmelisin?",s1:"Anlat · 3 dk",listen:"Sesli dinle",s2:"Kendin dene · 2 dk",tryHint:"Önce kafanda ya da kağıtta çöz, sonra bak.",reveal:"Cevabı göster",
+ s3:"Kendi cümlelerinle · 3 dk",notePh:"Kendi kelimelerinle yaz. Kopyala-yapıştır yok; amaç anladığını görmek.",save:"Kaydet",askAI:"AI öğretmene kontrol ettir",copyAI:"AI kontrol komutunu kopyala",
+ copyAIHint:"Kopyala, kendi AI uygulamana (ChatGPT, Claude vb.) yapıştır: açıklamanı puanlar, eksikler için ipucu verir.",
+ s4:"Mini test · 2 dk",s5:"AI'yı burada nasıl kullanırsın",promptL:"Hazır komut (ChatGPT/Claude'a yapıştır):",copy:"Kopyala",finish:m=>`Dersi bitir (+${m} dk)`,completed:d=>`Tamamlandı · ${d}`,undo:"Tamamlanmadı olarak işaretle",
+ right:"Doğru. ",wrong:"Yanlış. ",toastNote:"Not kaydedildi",more:"Önce en az birkaç cümle yaz",thinking:"Düşünüyor…",aiNo:"AI kontrolüne izin verilmedi.",aiFail:"Şu an cevap alınamadı, biraz sonra tekrar dene.",
+ toastDone:n=>`Ders tamam, seri: ${n} gün`,
+ planT:"12 aylık yol haritası",planP:(d,t)=>`12 ay · haftada 5 saat · ${d}/${t} görev tamam.`,tags:{s:"Sen öğren",ai:"AI destekli",u:"Üret / kanıt"},
+ legend:{s:"Sen öğren: AI yerine geçemez",ai:"AI destekli: hızlandır, sonra doğrula",u:"Üret / kanıt: portföy çıktısı"},out:"Ayın çıktısı:",aiOut:"AI'ya bırakabileceğin:",
+ bkT:"İlerlemeni başka cihaza taşı",bkP:"İlerleme bu cihazın tarayıcısında saklanıyor. Telefon değiştirirken ya da bilgisayara geçerken: burada yedek kodunu kopyala, diğer cihazda aynı uygulamayı açıp kodu yapıştır.",
+ bkCopy:"Yedek kodunu kopyala",bkPh:"Yedek kodunu buraya yapıştır",bkLoad:"Geri yükle",loaded:"İlerleme yüklendi",bad:"Kod geçersiz",
+ drT:"Subnet pratiği",drP:"Sınavda ve arıza anında elinde hesap makinesi olmayacak. Blok boyutu yöntemini kullan: 256 − ilginç oktet.",drL:"Bu adres için hesapla",
+ fields:["Subnet mask","Network adresi","Broadcast","İlk host","Son host","Host sayısı"],check:"Kontrol et",newQ:"Yeni soru",sol:"Çözümü göster",solShown:"Çözüm gösterildi; bu soru sayılmaz.",
+ allOk:"Hepsi doğru. Yeni soru için tekrar Enter'a bas.",fix:"Kırmızı alanları kontrol et. İpucu: blok boyutu = 2^(32−prefix). Çözüm için 'Çözümü göster'.",tot:(o,n,d)=>`Toplam: ${o}/${n} tam doğru · bugün ${d} soru`,
+ rvT:"Tekrar",rvEmpty:"Bugün tekrar edilecek kart yok. Yeni kartlar, bitirdiğin derslerden gelir.",goL:"Bugünün dersine git",rvP:n=>`Bildiğin kartlar daha seyrek, bilemediğin kartlar yarın tekrar gelir. ${n} kart kaldı.`,
+ tap:"Dokun: cevabı göster",no:"Bilemedim",yes:"Bildim",show:"Cevabı göster",toast5:"5 dakika eklendi, seri korundu",
+ copied:"Kopyalandı",copyBox:"Metni seçip kopyala",close:"Kapat",
+ chatT:"Sokratik öğretmen",chatP:"Bir konu yaz; cevap yerine sana sorular soracak.",chatPh:"Örn: default gateway'i anlamadım",send:"Gönder",reset:"Sıfırla",
+ tank:p=>`Haftalık hedefin yüzde ${p}'i dolu`,lang:"EN",langName:"English"}};
+const AIHTML={
+en:`<h2>Learning efficiently with AI</h2>
+ <p>AI can already write commands, summarise and scaffold code. Your value lies where AI can't go: <b>judgement, responsibility and safe decisions on real systems</b>.</p>
+ <div class="grid cols3">
+ <div class="panel"><span class="chip s">Learn it yourself</span><h3 style="margin-top:8px">AI can't do this for you</h3><ul class="pts">
+  <li>A mental model of how packets flow through a network</li><li>Subnetting and segmentation decisions</li><li>The "is this normal?" judgement in Wireshark</li>
+  <li>OT priorities: safety and availability come first</li><li>Ranking risks by business impact</li><li>Explaining it in an interview or a meeting</li></ul></div>
+ <div class="panel"><span class="chip ai">Leave it to AI</span><h3 style="margin-top:8px">Don't memorise, ask and move on</h3><ul class="pts">
+  <li>Command and filter syntax</li><li>Port lists, RFC details</li><li>Python scaffolding, regex, explaining error messages</li>
+  <li>README layout, German/English translation</li><li>Synthetic logs and practice data</li><li>A first summary of a long document</li></ul></div>
+ <div class="panel"><span class="chip u">Together</span><h3 style="margin-top:8px">You lead, AI speeds you up</h3><ul class="pts">
+  <li>Debugging your lab setup</li><li>A risk table draft, then your corrections</li><li>Reviewing your diagram through questions</li>
+  <li>Having your own explanation critiqued</li><li>Interview practice</li></ul></div></div>
+ <div class="panel" style="margin-top:16px"><h3>Six rules</h3><ol class="pts">
+  <li><b>Try it yourself for 10 minutes first.</b> Don't go to AI before you're stuck; being stuck is where learning happens.</li>
+  <li><b>Ask for hints, not answers.</b> Make "don't tell me the answer" a habit.</li>
+  <li><b>You explain, AI critiques.</b> The other way round is passive reading and doesn't stick.</li>
+  <li><b>Verify.</b> Check standards and protocol facts against official sources (NIST SP 800-82, IEC 62443, Wireshark docs).</li>
+  <li><b>No company data.</b> Your employer's IPs, topology, logs and code never go into AI or GitHub. Only your own lab and made-up data.</li>
+  <li><b>Prove it without AI.</b> Once a week, explain or solve what you learned without looking at AI (that's what the Subnet and Review tabs are for).</li></ol></div>`,
+tr:`<h2>Yapay zekâyla verimli öğrenmek</h2>
+ <p>AI zaten komut yazabiliyor, özet çıkarabiliyor, kod iskeleti kurabiliyor. Senin değerin, AI'ın yapamadığı yerde: <b>yargı, sorumluluk ve gerçek sistemde güvenli karar</b>.</p>
+ <div class="grid cols3">
+ <div class="panel"><span class="chip s">Sen öğren</span><h3 style="margin-top:8px">AI senin yerine yapamaz</h3><ul class="pts">
+  <li>Paketin ağda nasıl aktığının zihinsel modeli</li><li>Subnet ve segmentasyon kararları</li><li>Wireshark'ta "bu normal mi?" yargısı</li>
+  <li>OT önceliği: emniyet ve erişilebilirlik önce gelir</li><li>Riskleri iş etkisine göre sıralamak</li><li>Mülakatta ve toplantıda anlatabilmek</li></ul></div>
+ <div class="panel"><span class="chip ai">AI'ya bırak</span><h3 style="margin-top:8px">Ezberleme, sorup geç</h3><ul class="pts">
+  <li>Komut ve filtre sözdizimi</li><li>Port listeleri, RFC detayları</li><li>Python iskeleti, regex, hata mesajı açıklaması</li>
+  <li>README düzeni, Almanca/İngilizce çeviri</li><li>Sentetik log ve alıştırma verisi</li><li>Uzun dokümanın ilk özeti</li></ul></div>
+ <div class="panel"><span class="chip u">Birlikte</span><h3 style="margin-top:8px">Sen yönet, AI hızlandırsın</h3><ul class="pts">
+  <li>Lab kurulumunda hata ayıklama</li><li>Risk tablosu taslağı, sonra senin düzeltmen</li><li>Şemanı soru sorarak gözden geçirtme</li>
+  <li>Kendi açıklamanı eleştirtme</li><li>Mülakat provası</li></ul></div></div>
+ <div class="panel" style="margin-top:16px"><h3>Altı kural</h3><ol class="pts">
+  <li><b>Önce 10 dakika kendin dene.</b> Takılmadan AI'ya gitme; takılma anı öğrenmenin gerçekleştiği an.</li>
+  <li><b>Cevap değil ipucu iste.</b> "Cevabı söyleme" demeyi alışkanlık yap.</li>
+  <li><b>Sen anlat, AI eleştirsin.</b> Tersi pasif okumadır, kalıcı olmaz.</li>
+  <li><b>Doğrula.</b> Standart ve protokol bilgisini resmî kaynakla (NIST SP 800-82, IEC 62443, Wireshark docs) kontrol et.</li>
+  <li><b>Şirket verisi yok.</b> İşyerinin IP'leri, topolojisi, logları, kodu AI'ya ve GitHub'a girmez. Sadece kendi lab'ın ve uydurma veri.</li>
+  <li><b>AI'sız kanıtla.</b> Haftada bir, öğrendiğini AI'ya bakmadan anlat ya da çöz (Subnet ve Tekrar sekmeleri bunun için).</li></ol></div>`};
+const FEYN={
+en:(l,txt)=>`You are a Socratic tutor for a student learning OT/ICS cybersecurity, starting from networking fundamentals. Write in plain, short English.\nTopic: ${l.t}\nQuestion: ${l.feyn}\nKey points of a good answer (don't give these to the student verbatim): ${l.keys}\nThe student's own explanation:\n"""${txt}"""\n\nAnswer in this format:\nScore: x/5\nCorrect: (1-3 bullets)\nMissing or wrong: (1-3 bullets; don't give the full correct answer, give a hint)\nQuestion: (one question that makes the student think)`,
+tr:(l,txt)=>`Sen OT/ICS siber güvenliğe ağ temellerinden başlayan bir öğrencinin Sokratik öğretmenisin. Türkçe, sade, kısa yaz.\nKonu: ${l.t}\nSoru: ${l.feyn}\nİyi bir cevabın anahtar noktaları (öğrenciye aynen verme): ${l.keys}\nÖğrencinin kendi açıklaması:\n"""${txt}"""\n\nŞu formatta cevap ver:\nPuan: x/5\nDoğru: (1-3 madde)\nEksik veya hatalı: (1-3 madde; doğru cevabı tamamen söyleme, ipucu ver)\nSoru: (öğrencinin düşünmesini sağlayacak tek bir soru)`};
+const CHATSYS={
+en:"You are a Socratic tutor for a student learning OT/ICS cybersecurity, starting from networking fundamentals. Write short English. Never give the full answer directly; each time ask one guiding question or give a small hint. When the student reaches the right conclusion, say so and suggest the next step. Never ask for company data.\n\nStudent: ",
+tr:"Sen OT/ICS siber güvenliğe ağ temellerinden başlayan bir öğrencinin Sokratik öğretmenisin. Türkçe, kısa yaz. Asla doğrudan tam cevabı verme; her seferinde tek bir yönlendirici soru sor veya küçük bir ipucu ver. Öğrenci doğru sonuca ulaşınca bunu söyle ve bir sonraki adımı öner. Şirket verisi istenmez.\n\nÖğrenci: "};
+let lang="en";
+try{const sl=localStorage.getItem("otcep.lang");lang=sl==="tr"||sl==="en"?sl:((navigator.language||"").toLowerCase().startsWith("tr")?"tr":"en")}catch(e){}
+const T=()=>UI[lang],LS=()=>DATA[lang].L,MS=()=>DATA[lang].M;
+
+/* ---------- STATE ---------- */
+const KEY="otcep.v1";
+const blank=()=>({v:1,upd:0,done:{},prog:{},notes:{},days:{},mins:{},tasks:{},cards:{},drill:{ok:0,n:0}});
+let S=blank();
+try{const l=JSON.parse(localStorage.getItem(KEY)||"null");if(l&&l.v===1)S=Object.assign(blank(),l)}catch(e){}
+let dbDoc=null,writing=false,pending=false,saveT=null,syncState="local";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const dk=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>dk(new Date());
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),1800)}
+function setSync(st){syncState=st;$("#syncDot").className="dot "+(st==="cloud"?"ok":st==="load"?"":"ok");$("#syncTxt").textContent=st==="cloud"?T().syncCloud:st==="load"?T().syncLoad:T().syncLocal}
+function save(){S.upd=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(push,700)}
+async function push(){if(!dbDoc)return;if(writing){pending=true;return}writing=true;
+ try{await dbDoc.set(JSON.parse(JSON.stringify(S)));setSync("cloud")}catch(e){setSync("local")}
+ writing=false;if(pending){pending=false;push()}}
+function addMin(n){const d=today();S.mins[d]=(S.mins[d]||0)+n}
+function active(){S.days[today()]=1}
+function streak(){let n=0,d=new Date();if(!S.days[dk(d)])d.setDate(d.getDate()-1);while(S.days[dk(d)]){n++;d.setDate(d.getDate()-1)}return n}
+function weekDays(){const d=new Date(),wd=(d.getDay()+6)%7;d.setDate(d.getDate()-wd);return [...Array(7)].map((_,i)=>{const x=new Date(d);x.setDate(d.getDate()+i);return dk(x)})}
+function weekMin(){return weekDays().reduce((a,k)=>a+(S.mins[k]||0),0)}
+const nextLesson=()=>LS().find(l=>!S.done[l.id])||null;
+const lessonById=id=>LS().find(x=>x.id===id);
+function dueCards(){const out=[],t=today();LS().forEach(l=>{if(!S.done[l.id])return;l.cards.forEach((c,i)=>{const id=l.id+":"+i,st=S.cards[id];if(!st||st.due<=t)out.push({id,f:c[0],b:c[1],l:l.t})})});return out}
+
+/* ---------- CAPABILITIES (only inside Claude; ignored elsewhere) ---------- */
+let sample=null,tts=null;
+(async()=>{try{sample=await claude.use("sample")}catch(e){}rerender()})();
+(async()=>{try{tts=await claude.use("tts")}catch(e){}rerender()})();
+(async()=>{let to=setTimeout(()=>setSync("local"),10000);
+ try{const db=await claude.use("db"),user=await claude.use("user");
+  if(!db||!user){clearTimeout(to);setSync("local");return}
+  const id=await user.id();dbDoc=db.collection("data/users/"+id).doc("progress");
+  const snap=await dbDoc.get();clearTimeout(to);
+  if(snap.exists){const r=snap.data();if(r&&r.v===1&&(r.upd||0)>=(S.upd||0)){S=Object.assign(blank(),JSON.parse(JSON.stringify(r)));try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}else if((S.upd||0)>0)push()}
+  else if((S.upd||0)>0)push();
+  setSync("cloud");rerender()}
+ catch(e){clearTimeout(to);setSync("local")}})();
+
+/* ---------- VIEWS ---------- */
+function tankSVG(p){const h=170,lv=Math.max(0,Math.min(1,p)),y=20+h*(1-lv),pc=Math.round(lv*100);
+ return `<svg class="tank" viewBox="0 0 120 210" role="img" aria-label="${esc(T().tank(pc))}">
+ <defs><linearGradient id="wg" x1="0" x2="1"><stop offset="0" stop-color="var(--water)"/><stop offset=".55" stop-color="color-mix(in srgb,var(--water) 75%,#fff)"/><stop offset="1" stop-color="var(--water)"/></linearGradient>
+ <clipPath id="tc"><rect x="12" y="20" width="96" height="170" rx="10"/></clipPath></defs>
+ <rect x="12" y="20" width="96" height="170" rx="10" fill="var(--panel2)" stroke="var(--ink)" stroke-width="2.5"/>
+ <g clip-path="url(#tc)"><rect id="wl" x="12" y="${y}" width="96" height="${190-y}" fill="url(#wg)" style="transition:y .6s"/>
+ <path d="M12 ${y} q12 -5 24 0 t24 0 t24 0 t24 0" fill="none" stroke="color-mix(in srgb,#fff 60%,var(--water))" stroke-width="2"/></g>
+ ${[.25,.5,.75].map(f=>`<line x1="100" x2="108" y1="${20+h*(1-f)}" y2="${20+h*(1-f)}" stroke="var(--ink)" stroke-width="2"/>`).join("")}
+ <rect x="48" y="6" width="24" height="14" fill="var(--ink)"/><rect x="40" y="190" width="40" height="12" fill="var(--ink)"/>
+ <text x="60" y="${Math.min(y+22,180)}" text-anchor="middle" font-size="15" font-weight="700" fill="${lv>.35?"#fff":"var(--ink)"}" font-family="IBM Plex Mono,monospace">${pc}%</text></svg>`}
+
+function vToday(){const U=T(),l=nextLesson(),wm=weekMin(),st=streak(),due=dueCards().length,wd=weekDays(),t=today();
+ return `<div class="grid today">
+ <div class="panel"><div class="lbl">${U.week}</div>
+  <div class="tankwrap">${tankSVG(wm/300)}<div class="stats">
+   <div><div class="big mono">${Math.floor(wm/60)}:${pad(wm%60)}</div><div class="lbl">${U.studied}</div></div>
+   <div><div class="big mono">${st}</div><div class="lbl">${U.streak}</div></div></div></div>
+  <div class="week">${wd.map((k,i)=>`<div class="${S.days[k]?"on":""} ${k===t?"td":""}">${U.days[i]}</div>`).join("")}</div>
+  <div class="row" style="margin-top:14px"><button id="labBtn">${U.lab}</button></div>
+  <p class="lbl" style="margin-top:8px">${U.labHint}</p></div>
+ <div class="panel">${l?`<div class="lbl">${U.todayL(l.min,l.ay)}</div>
+  <h2>${esc(l.t)}</h2><div class="why">${esc(l.why)}</div>
+  <div class="row"><button class="pri" data-open="${l.id}">${U.start}</button>${S.prog[l.id]?`<span class="chip ai">${U.half}</span>`:""}</div>`
+  :`<h2>${U.doneAllT}</h2><p>${U.doneAllP}</p>`}
+  <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+  <h3>${U.tiredT}</h3><p>${U.tiredP}</p>
+  <div class="row"><a class="btn" href="#review" style="text-decoration:none;display:inline-flex;align-items:center">${U.rev5(due)}</a>
+  <a class="btn" href="#subnet" style="text-decoration:none;display:inline-flex;align-items:center">${U.sub5}</a></div></div></div>
+ <h3 style="margin-top:22px">${U.all}</h3><div class="list">${LS().map(x=>`<div class="li" data-open="${x.id}" role="button" tabindex="0">
+  <span class="dot ${S.done[x.id]?"ok":S.prog[x.id]?"warn":""}"></span><span class="t">${esc(x.t)}<br><small>${U.meta(x.ay,x.min)}</small></span>
+  <small>${S.done[x.id]?U.done:S.prog[x.id]?U.inprog:""}</small></div>`).join("")}</div>`}
+
+let cur=null;
+function vLesson(){const U=T(),l=lessonById(cur);if(!l)return "";const n=S.notes[l.id]||"";
+ return `<button id="back">${U.back}</button>
+ <div class="panel" style="margin-top:12px"><div class="lbl">${U.meta(l.ay,l.min)}</div><h2>${esc(l.t)}</h2>
+ <div class="why"><b>${U.whyT}</b><br>${esc(l.why)}</div>
+ <details class="step" open><summary><span class="n">1</span>${U.s1}</summary><div class="body">
+  <ul class="pts">${l.ex.map(e=>`<li>${esc(e)}</li>`).join("")}</ul>${tts?`<button id="listen">${U.listen}</button>`:""}</div></details>
+ <details class="step"><summary><span class="n">2</span>${U.s2}</summary><div class="body">
+  <p><b>${esc(l.tryQ)}</b></p><p class="lbl">${U.tryHint}</p>
+  <button id="reveal">${U.reveal}</button><p id="tryA" class="hide" style="margin-top:10px">${esc(l.tryA)}</p></div></details>
+ <details class="step"><summary><span class="n">3</span>${U.s3}</summary><div class="body">
+  <p>${esc(l.feyn)}</p><textarea id="note" placeholder="${esc(U.notePh)}">${esc(n)}</textarea>
+  <div class="row" style="margin-top:8px"><button id="saveNote">${U.save}</button>${sample?`<button class="pri" id="askAI">${U.askAI}</button>`:`<button class="pri" id="copyAI">${U.copyAI}</button>`}</div>
+  ${sample?"":`<p class="lbl" style="margin-top:6px">${U.copyAIHint}</p>`}<div id="aiOut"></div></div></details>
+ <details class="step"><summary><span class="n">4</span>${U.s4}</summary><div class="body">
+  ${l.quiz.map((q,i)=>`<div class="q" data-q="${i}"><b>${i+1}. ${esc(q.q)}</b><div class="opts">${q.o.map((o,j)=>`<button data-a="${j}">${esc(o)}</button>`).join("")}</div><div class="fb"></div></div>`).join("")}</div></details>
+ <details class="step"><summary><span class="n">5</span>${U.s5}</summary><div class="body">
+  <p>${esc(l.ai)}</p><div class="lbl">${U.promptL}</div><pre class="prompt">${esc(l.prompt)}</pre>
+  <button data-copy="${esc(l.prompt)}">${U.copy}</button></div></details>
+ <div class="row" style="margin-top:16px">${S.done[l.id]?`<span class="chip u">${esc(U.completed(S.done[l.id]))}</span><button id="undo">${U.undo}</button>`:`<button class="okb" id="finish">${U.finish(l.min)}</button>`}</div></div>`}
+
+function vPlan(){const U=T(),M=MS(),tot=M.reduce((a,m)=>a+m.k.length,0),dn=Object.keys(S.tasks).filter(k=>S.tasks[k]).length;
+ return `<h2>${U.planT}</h2><p>${U.planP(dn,tot)}</p>
+ <div class="row" style="margin-bottom:14px"><span class="chip s">${U.legend.s}</span><span class="chip ai">${U.legend.ai}</span><span class="chip u">${U.legend.u}</span></div>
+ ${M.map(m=>`<div class="panel month"><h3><span class="mono">${pad(m.n)}</span> ${esc(m.t)}</h3>
+  ${m.k.map((k,i)=>{const id="m"+m.n+"-"+i;return `<div class="task"><input type="checkbox" id="${id}" data-task="${id}" ${S.tasks[id]?"checked":""}><label for="${id}">${esc(k[1])} <span class="chip ${k[0]}">${U.tags[k[0]]}</span></label></div>`}).join("")}
+  <div class="out"><b>${U.out}</b> ${esc(m.out)}<br><b>${U.aiOut}</b> ${esc(m.ai)}</div></div>`).join("")}
+ <div class="panel"><h3>${U.bkT}</h3><p>${U.bkP}</p>
+ <div class="row"><button id="bkCopy">${U.bkCopy}</button></div>
+ <textarea id="bkIn" placeholder="${esc(U.bkPh)}" style="min-height:70px;margin-top:10px"></textarea>
+ <div class="row" style="margin-top:8px"><button id="bkLoad">${U.bkLoad}</button></div></div>`}
+
+let D=null,dToday=0;
+function newDrill(){const pf=[16,20,22,23,24,25,26,27,28,29,30][Math.floor(Math.random()*11)];
+ const a=[[10,172,192][Math.floor(Math.random()*3)],0,0,0];a[1]=a[0]===10?Math.floor(Math.random()*256):a[0]===172?16+Math.floor(Math.random()*16):168;
+ a[2]=Math.floor(Math.random()*256);a[3]=1+Math.floor(Math.random()*254);
+ const ip=((a[0]<<24)>>>0)+(a[1]<<16)+(a[2]<<8)+a[3],m=(0xFFFFFFFF<<(32-pf))>>>0,net=(ip&m)>>>0,bc=(net|(~m>>>0))>>>0;
+ const s=x=>[x>>>24,(x>>>16)&255,(x>>>8)&255,x&255].join(".");
+ D={ip:s(ip),pf,ans:{mask:s(m),net:s(net),bc:s(bc),first:s(net+1),last:s(bc-1),hosts:String(2**(32-pf)-2)},checked:false}}
+const FK=["mask","net","bc","first","last","hosts"];
+function vSubnet(){const U=T();if(!D)newDrill();
+ return `<h2>${U.drT}</h2><p>${U.drP}</p>
+ <div class="panel drill"><div class="lbl">${U.drL}</div><div class="ip mono">${D.ip}/${D.pf}</div>
+ <form id="dForm"><div class="fgrid">${FK.map((k,i)=>`<label><span class="lbl">${U.fields[i]}</span><input type="text" inputmode="decimal" autocomplete="off" id="d-${k}"></label>`).join("")}</div>
+ <div class="row"><button class="pri" type="submit">${U.check}</button><button type="button" id="dNext">${U.newQ}</button><button type="button" id="dShow">${U.sol}</button></div></form>
+ <div id="dRes" class="fb" style="margin-top:10px"></div></div>
+ <p class="lbl" style="margin-top:12px">${U.tot(S.drill.ok,S.drill.n,dToday)}</p>`}
+
+let deck=[],di=0,shown=false,rev=0;
+function vReview(){const U=T();if(!deck.length||di>=deck.length){deck=dueCards().sort(()=>Math.random()-.5);di=0}
+ if(!deck.length)return `<h2>${U.rvT}</h2><div class="panel"><p>${U.rvEmpty}</p><a href="#today">${U.goL}</a></div>`;
+ const c=deck[di];
+ return `<h2>${U.rvT}</h2><p>${U.rvP(deck.length-di)}</p>
+ <div class="card" id="card" role="button" tabindex="0"><div>${esc(c.f)}${shown?`<div class="ans">${esc(c.b)}</div>`:`<div class="ans">${U.tap}</div>`}</div></div>
+ <div class="row" style="margin-top:12px;justify-content:center">${shown?`<button id="cNo">${U.no}</button><button class="okb" id="cYes">${U.yes}</button>`:`<button class="pri" id="cShow">${U.show}</button>`}</div>
+ <p class="lbl" style="text-align:center;margin-top:8px">${esc(c.l)}</p>`}
+
+let chat=[];
+function vAI(){const U=T();return AIHTML[lang]+
+ (sample?`<div class="panel chat" style="margin-top:16px"><h3>${U.chatT}</h3><p>${U.chatP}</p>
+  <div id="chatLog">${chat.map(m=>`<div class="m ${m.role==="user"?"u":"a"}">${esc(m.content)}</div>`).join("")}</div>
+  <form id="chatF" class="row"><input type="text" id="chatIn" placeholder="${esc(U.chatPh)}" style="flex:1"><button class="pri" type="submit">${U.send}</button>${chat.length?`<button type="button" id="chatReset">${U.reset}</button>`:""}</form></div>`:"")+
+ `<h3 style="margin-top:22px">${lang==="tr"?"Komut kütüphanesi":"Prompt library"}</h3><p>${lang==="tr"?"Köşeli parantezleri kendi konunla doldur.":"Fill in the square brackets with your own topic."}</p>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">${DATA[lang].P.map(p=>`<div class="panel"><b>${esc(p[0])}</b><pre class="prompt">${esc(p[1])}</pre><button data-copy="${esc(p[1])}">${U.copy}</button></div>`).join("")}</div>`}
+
+/* ---------- ROUTING ---------- */
+const VIEWS={today:vToday,plan:vPlan,subnet:vSubnet,review:vReview,ai:vAI,lesson:vLesson};
+const ALIAS={bugun:"today",pratik:"subnet",tekrar:"review"};
+let view="today";
+function chrome(){const U=T();document.documentElement.lang=lang;document.title=U.app;$("#appName").textContent=U.app;
+ $("#langBtn").textContent=U.lang;$("#langBtn").setAttribute("aria-label",U.langName);
+ document.querySelectorAll("nav.tabs a").forEach((a,i)=>{a.querySelector("span").textContent=U.tabs[i];if(a.dataset.v===view)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});setSync(syncState)}
+function route(){let h=location.hash.slice(1);h=ALIAS[h]||h;view=VIEWS[h]&&h!=="lesson"?h:"today";cur=null;rerender();window.scrollTo(0,0)}
+function rerender(){const v=cur?"lesson":view;for(const k in VIEWS)$("#v-"+k).classList.toggle("hide",k!==v);$("#v-"+v).innerHTML=VIEWS[v]();chrome()}
+function openLesson(id){cur=id;S.prog[id]=S.prog[id]||1;rerender();window.scrollTo(0,0)}
+async function copyText(v){try{await navigator.clipboard.writeText(v);toast(T().copied);return}catch(_){}
+ const ta=document.createElement("textarea");ta.value=v;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
+ let ok=false;try{ok=document.execCommand("copy")}catch(_){}ta.remove();if(ok){toast(T().copied);return}
+ const d=document.createElement("div");d.className="cpbox";d.innerHTML=`<div class="panel"><b>${T().copyBox}</b><textarea readonly></textarea><button>${T().close}</button></div>`;
+ const x=d.querySelector("textarea");x.value=v;d.querySelector("button").onclick=()=>d.remove();document.body.appendChild(d);x.focus();x.select()}
+
+document.addEventListener("click",async e=>{
+ const na=e.target.closest("nav.tabs a");if(na&&location.hash===na.getAttribute("href")){cur=null;rerender();window.scrollTo(0,0);return}
+ const t=e.target.closest("button,[data-open],#card");if(!t)return;const U=T();
+ if(t.id==="langBtn"){lang=lang==="en"?"tr":"en";try{localStorage.setItem("otcep.lang",lang)}catch(_){}deck=[];chat=[];rerender();return}
+ if(t.dataset.open){openLesson(t.dataset.open);return}
+ if(t.dataset.copy!==undefined){copyText(t.dataset.copy);return}
+ const id=t.id;
+ if(id==="back"){cur=null;rerender();return}
+ if(id==="labBtn"){addMin(30);active();save();rerender();toast(U.toastLab);return}
+ if(id==="reveal"){$("#tryA").classList.remove("hide");t.remove();return}
+ if(id==="listen"&&tts){const l=lessonById(cur);try{t.disabled=true;await tts.speak(l.t+". "+l.ex.join(" "),{rate:.95,language:lang})}catch(_){}t.disabled=false;return}
+ if(id==="saveNote"){S.notes[cur]=$("#note").value;save();toast(U.toastNote);return}
+ if(id==="copyAI"){const l=lessonById(cur),txt=$("#note").value.trim();if(txt.length<20){toast(U.more);return}S.notes[cur]=txt;save();copyText(FEYN[lang](l,txt));return}
+ if(id==="askAI"&&sample){const l=lessonById(cur),txt=$("#note").value.trim(),o=$("#aiOut");
+  if(txt.length<20){toast(U.more);return}S.notes[cur]=txt;save();t.disabled=true;
+  const box=document.createElement("div");box.className="aibox";box.textContent=U.thinking;o.replaceChildren(box);
+  try{const r=await sample(FEYN[lang](l,txt),{modelTier:"quick",onText:({text})=>{box.textContent=text}});box.textContent=r.text}
+  catch(err){box.textContent=err&&err.code==="not_granted"?U.aiNo:U.aiFail}
+  t.disabled=false;return}
+ if(t.dataset.a!==undefined){const q=t.closest(".q"),l=lessonById(cur),qq=l.quiz[+q.dataset.q],a=+t.dataset.a;
+  q.querySelectorAll("button").forEach(b=>{b.disabled=true;if(+b.dataset.a===qq.a)b.classList.add("right")});if(a!==qq.a)t.classList.add("wrong");
+  q.querySelector(".fb").textContent=(a===qq.a?U.right:U.wrong)+qq.w;return}
+ if(id==="finish"){const l=lessonById(cur);S.done[l.id]=today();delete S.prog[l.id];addMin(l.min);active();save();cur=null;if(location.hash!=="#today")location.hash="#today";else rerender();toast(U.toastDone(streak()));return}
+ if(id==="undo"){delete S.done[cur];save();rerender();return}
+ if(id==="bkCopy"){copyText(btoa(unescape(encodeURIComponent(JSON.stringify(S)))));return}
+ if(id==="bkLoad"){try{const r=JSON.parse(decodeURIComponent(escape(atob($("#bkIn").value.trim()))));if(!r||r.v!==1)throw 0;S=Object.assign(blank(),r);save();rerender();toast(U.loaded)}catch(_){toast(U.bad)}return}
+ if(id==="dNext"){newDrill();rerender();return}
+ if(id==="dShow"){FK.forEach(k=>{const i=$("#d-"+k);i.value=D.ans[k];i.className=""});$("#dRes").textContent=U.solShown;D.checked=true;return}
+ if(id==="cShow"||id==="card"){if(!shown){shown=true;rerender()}return}
+ if(id==="cYes"||id==="cNo"){const c=deck[di],st=S.cards[c.id]||{b:0},ok=id==="cYes";st.b=ok?Math.min(st.b+1,5):0;
+  const d=new Date();d.setDate(d.getDate()+(ok?[1,2,4,8,16,32][st.b]:1));st.due=dk(d);S.cards[c.id]=st;di++;shown=false;rev++;
+  if(rev%8===0){active();addMin(5);toast(U.toast5)}save();rerender();return}
+ if(id==="chatReset"){chat=[];rerender();return}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("[data-open]"))openLesson(e.target.dataset.open);
+ if((e.key===" "||e.key==="Enter")&&e.target.id==="card"){e.preventDefault();if(!shown){shown=true;rerender()}}});
+document.addEventListener("change",e=>{const id=e.target.dataset.task;if(id){S.tasks[id]=e.target.checked;save();rerender()}});
+document.addEventListener("submit",async e=>{e.preventDefault();const U=T();
+ if(e.target.id==="dForm"){if(D.checked){newDrill();rerender();return}let all=true;
+  FK.forEach(k=>{const i=$("#d-"+k),ok=i.value.trim().replace(/^\//,"")===D.ans[k];i.className=ok?"good":"bad";if(!ok)all=false});
+  D.checked=true;S.drill.n++;dToday++;if(all)S.drill.ok++;if(dToday%5===0){active();addMin(5)}save();
+  $("#dRes").textContent=all?U.allOk:U.fix;return}
+ if(e.target.id==="chatF"&&sample){const v=$("#chatIn").value.trim();if(!v)return;
+  chat.push({role:"user",content:v});rerender();const log=$("#chatLog"),m=document.createElement("div");m.className="m a";m.textContent=U.thinking;log.appendChild(m);
+  const msgs=chat.map((x,i)=>i===0?{role:"user",content:CHATSYS[lang]+x.content}:x);
+  try{const r=await sample(msgs,{cache:false,onText:({text})=>{m.textContent=text}});chat.push({role:"assistant",content:r.text})}
+  catch(err){chat.pop();m.textContent=U.aiFail}rerender();const ci=$("#chatIn");if(ci)ci.focus()}});
+window.addEventListener("hashchange",route);
+setSync(typeof claude==="undefined"?"local":"load");
+route();
+
+}
+</script>
+</body>
+</html>
