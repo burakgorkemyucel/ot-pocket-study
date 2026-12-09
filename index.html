@@ -752,8 +752,8 @@ function dueCards(){const out=[],t=today();LS().forEach(l=>{if(!S.done[l.id])ret
 
 /* ---------- CAPABILITIES (only inside Claude; ignored elsewhere) ---------- */
 let sample=null,tts=null;
-(async()=>{try{sample=await claude.use("sample")}catch(e){}rerender()})();
-(async()=>{try{tts=await claude.use("tts")}catch(e){}rerender()})();
+(async()=>{try{sample=await claude.use("sample")}catch(e){}if(sample)rerender()})();
+(async()=>{try{tts=await claude.use("tts")}catch(e){}if(tts)rerender()})();
 (async()=>{let to=setTimeout(()=>setSync("local"),10000);
  try{const db=await claude.use("db"),user=await claude.use("user");
   if(!db||!user){clearTimeout(to);setSync("local");return}
